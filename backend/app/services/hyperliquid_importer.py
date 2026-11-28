@@ -1,8 +1,10 @@
 import csv
 import io
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone, tzinfo
 from typing import List, Dict, Any, Optional, Tuple
 from dataclasses import dataclass, field
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.services.symbol_utils import normalize_symbol_pair
 
 
@@ -60,7 +62,29 @@ def _parse_hl_amount(raw_val: str) -> Tuple[float, str]:
     return float(num_str), unit
 
 
-def _parse_hl_time(time_str: str) -> datetime:
+_OFFSET_TZ_RE = re.compile(r"^(?:UTC)?([+-])(\d{1,2})(?::?(\d{2}))?$", re.IGNORECASE)
+
+
+def _resolve_timezone(tz_name: Optional[str]) -> tzinfo:
+    """Resolve an IANA timezone name (e.g. 'Europe/Kyiv') or fixed offset (e.g. '+02:00', 'UTC+2')."""
+    raw = (tz_name or "").strip()
+    if not raw or raw.upper() == "UTC":
+        return timezone.utc
+    try:
+        return ZoneInfo(raw)
+    except (ZoneInfoNotFoundError, KeyError, ValueError):
+        match = _OFFSET_TZ_RE.match(raw)
+        if match:
+            sign, hours_s, mins_s = match.groups()
+            hours = int(hours_s)
+            mins = int(mins_s or 0)
+            if hours <= 23 and mins <= 59:
+                delta = timedelta(hours=hours, minutes=mins)
+                return timezone(-delta if sign == "-" else delta)
+        raise ValueError(f"Невідома таймзона: {tz_name}")
+
+
+def _parse_hl_time(time_str: str, source_tz: tzinfo = timezone.utc) -> datetime:
     s = time_str.strip()
     for fmt in (
         "%m/%d/%Y - %H:%M:%S",
@@ -69,17 +93,22 @@ def _parse_hl_time(time_str: str) -> datetime:
         "%m/%d/%Y %H:%M:%S",
     ):
         try:
-            return datetime.strptime(s, fmt).replace(tzinfo=timezone.utc)
+            return datetime.strptime(s, fmt).replace(tzinfo=source_tz).astimezone(timezone.utc)
         except ValueError:
             continue
     # Fallback ISO
     dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt
+        dt = dt.replace(tzinfo=source_tz)
+    return dt.astimezone(timezone.utc)
 
 
-def parse_hyperliquid_csv(csv_content: str, default_quote: str = "USDT") -> List[ParsedHyperliquidTrade]:
+def parse_hyperliquid_csv(
+    csv_content: str,
+    default_quote: str = "USDT",
+    source_timezone: Optional[str] = "UTC",
+) -> List[ParsedHyperliquidTrade]:
+    tz = _resolve_timezone(source_timezone)
     reader = csv.DictReader(io.StringIO(csv_content.strip()))
     if not reader.fieldnames:
         raise ValueError("CSV файл порожній або не містить заголовків")
@@ -98,7 +127,7 @@ def parse_hyperliquid_csv(csv_content: str, default_quote: str = "USDT") -> List
             continue
         rows.append(
             {
-                "dt": _parse_hl_time(row["time"]),
+                "dt": _parse_hl_time(row["time"], source_tz=tz),
                 "coin": row["coin"],
                 "dir": row["dir"],
                 "px": float(row["px"]),
@@ -288,8 +317,12 @@ def parse_hyperliquid_csv(csv_content: str, default_quote: str = "USDT") -> List
     return completed_trades
 
 
-def parse_hyperliquid_deposits_csv(csv_content: str) -> List[ParsedHyperliquidDeposit]:
+def parse_hyperliquid_deposits_csv(
+    csv_content: str,
+    source_timezone: Optional[str] = "UTC",
+) -> List[ParsedHyperliquidDeposit]:
     """Parse Hyperliquid deposits_and_withdrawals.csv rows into normalized deposit items."""
+    tz = _resolve_timezone(source_timezone)
     reader = csv.DictReader(io.StringIO(csv_content.strip()))
     if not reader.fieldnames:
         raise ValueError("CSV файл порожній або не містить заголовків")
@@ -307,7 +340,7 @@ def parse_hyperliquid_deposits_csv(csv_content: str) -> List[ParsedHyperliquidDe
         if not row.get("time") or not row.get("accountValueChange"):
             continue
 
-        dt = _parse_hl_time(row["time"])
+        dt = _parse_hl_time(row["time"], source_tz=tz)
         action = row.get("action") or "deposit"
         source = row.get("source", "")
         destination = row.get("destination", "")

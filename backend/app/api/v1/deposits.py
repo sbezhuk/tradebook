@@ -109,6 +109,7 @@ def withdraw_deposit(
 async def preview_hyperliquid_deposits(
     file: UploadFile = File(...),
     account_id: Optional[int] = Query(None, description="ID торгового акаунту для імпорту"),
+    tz_name: Optional[str] = Query("UTC", alias="timezone", description="Таймзона дат у CSV (напр. Europe/Kyiv або UTC)"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -126,7 +127,7 @@ async def preview_hyperliquid_deposits(
         raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
 
     try:
-        parsed_deposits = parse_hyperliquid_deposits_csv(csv_text)
+        parsed_deposits = parse_hyperliquid_deposits_csv(csv_text, source_timezone=tz_name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -272,6 +273,7 @@ def commit_deposits_import(
 async def import_hyperliquid_deposits(
     file: UploadFile = File(...),
     account_id: Optional[int] = Query(None, description="ID торгового акаунту для імпорту"),
+    tz_name: Optional[str] = Query("UTC", alias="timezone", description="Таймзона дат у CSV (напр. Europe/Kyiv або UTC)"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -289,7 +291,7 @@ async def import_hyperliquid_deposits(
         raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
 
     try:
-        parsed_deposits = parse_hyperliquid_deposits_csv(csv_text)
+        parsed_deposits = parse_hyperliquid_deposits_csv(csv_text, source_timezone=tz_name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

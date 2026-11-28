@@ -279,11 +279,13 @@ class ApiClient {
   async previewHyperliquidCsv(
     file: File,
     accountId?: number | null,
-    quote: string = 'USDT'
+    quote: string = 'USDT',
+    timezone?: string
   ): Promise<HyperliquidTradesPreviewResponse> {
     const params = new URLSearchParams();
     if (accountId) params.set('account_id', String(accountId));
     if (quote) params.set('quote', quote);
+    if (timezone) params.set('timezone', timezone);
     const qs = params.toString() ? `?${params.toString()}` : '';
     return this.uploadFile<HyperliquidTradesPreviewResponse>(
       `/trades/import/hyperliquid/preview${qs}`,
@@ -306,11 +308,13 @@ class ApiClient {
   async importHyperliquidCsv(
     file: File,
     accountId?: number | null,
-    quote: string = 'USDT'
+    quote: string = 'USDT',
+    timezone?: string
   ): Promise<HyperliquidImportResponse> {
     const params = new URLSearchParams();
     if (accountId) params.set('account_id', String(accountId));
     if (quote) params.set('quote', quote);
+    if (timezone) params.set('timezone', timezone);
     const qs = params.toString() ? `?${params.toString()}` : '';
     return this.uploadFile<HyperliquidImportResponse>(
       `/trades/import/hyperliquid${qs}`,
@@ -321,9 +325,13 @@ class ApiClient {
 
   async previewHyperliquidDepositsCsv(
     file: File,
-    accountId?: number | null
+    accountId?: number | null,
+    timezone?: string
   ): Promise<HyperliquidDepositsPreviewResponse> {
-    const qs = accountId ? `?account_id=${accountId}` : '';
+    const params = new URLSearchParams();
+    if (accountId) params.set('account_id', String(accountId));
+    if (timezone) params.set('timezone', timezone);
+    const qs = params.toString() ? `?${params.toString()}` : '';
     return this.uploadFile<HyperliquidDepositsPreviewResponse>(
       `/deposits/import/hyperliquid/preview${qs}`,
       file,
@@ -344,9 +352,13 @@ class ApiClient {
 
   async importHyperliquidDepositsCsv(
     file: File,
-    accountId?: number | null
+    accountId?: number | null,
+    timezone?: string
   ): Promise<HyperliquidDepositImportResponse> {
-    const qs = accountId ? `?account_id=${accountId}` : '';
+    const params = new URLSearchParams();
+    if (accountId) params.set('account_id', String(accountId));
+    if (timezone) params.set('timezone', timezone);
+    const qs = params.toString() ? `?${params.toString()}` : '';
     return this.uploadFile<HyperliquidDepositImportResponse>(
       `/deposits/import/hyperliquid${qs}`,
       file,

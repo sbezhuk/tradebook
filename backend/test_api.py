@@ -1042,4 +1042,90 @@ def test_symbol_pair_formatting_and_import_quotes():
     assert pdata["items"][1]["symbol"] == "NVDA/USDC (IO)"
 
 
+def test_hyperliquid_import_timezone_conversion():
+    """Verify Hyperliquid trades and deposits CSV timestamps convert from source timezone to UTC."""
+    res = client.post("/api/v1/auth/login", json={
+        "username_or_email": "trader",
+        "password": "password123"
+    })
+    token = res.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Winter time (Europe/Kyiv = UTC+2): 01/15/2026 01:10:00 -> 2026-01-14T23:10:00Z (previous day!)
+    # Summer DST (Europe/Kyiv = UTC+3): 07/15/2026 10:00:00 -> 2026-07-15T07:00:00Z
+    sample_csv = (
+        "time,coin,dir,px,sz,ntl,fee,closedPnl\n"
+        "01/15/2026 - 01:10:00,TZTEST,Open Long,100.0,1.0,100.0,0.05,-0.05\n"
+        "01/15/2026 - 02:30:00,TZTEST,Close Long,110.0,1.0,110.0,0.05,9.90\n"
+        "07/15/2026 - 10:00:00,TZSUMMER,Open Short,200.0,1.0,200.0,0.05,-0.05\n"
+        "07/15/2026 - 11:30:00,TZSUMMER,Close Short,190.0,1.0,190.0,0.05,9.90\n"
+    )
+    files = {"file": ("trade_history.csv", sample_csv, "text/csv")}
+
+    # Invalid timezone should fail cleanly with 400
+    bad_res = client.post(
+        "/api/v1/trades/import/hyperliquid/preview?timezone=Invalid/Zone",
+        headers=headers,
+        files=files,
+    )
+    assert bad_res.status_code == 400
+
+    # Valid IANA timezone (Europe/Kyiv)
+    preview_res = client.post(
+        "/api/v1/trades/import/hyperliquid/preview?timezone=Europe/Kyiv",
+        headers=headers,
+        files=files,
+    )
+    assert preview_res.status_code == 200
+    items = preview_res.json()["items"]
+    assert len(items) == 2
+    assert items[0]["entry_date"] == "2026-01-14T23:10:00Z"
+    assert items[0]["exit_date"] == "2026-01-15T00:30:00Z"
+    assert items[1]["entry_date"] == "2026-07-15T07:00:00Z"
+    assert items[1]["exit_date"] == "2026-07-15T08:30:00Z"
+
+    # Commit with explicit non-UTC offset should also normalize to UTC
+    commit_payload = {
+        "trades": [
+            {
+                "symbol": items[0]["symbol"],
+                "market": items[0]["market"],
+                "direction": items[0]["direction"],
+                "status": items[0]["status"],
+                "entry_date": "2026-01-15T01:10:00+02:00",
+                "exit_date": "2026-01-15T02:30:00+02:00",
+                "entry_price": items[0]["entry_price"],
+                "exit_price": items[0]["exit_price"],
+                "quantity": items[0]["quantity"],
+                "fees": items[0]["fees"],
+                "pnl": items[0]["pnl"],
+                "pnl_percentage": items[0]["pnl_percentage"],
+            }
+        ]
+    }
+    commit_res = client.post("/api/v1/trades/import/commit", headers=headers, json=commit_payload)
+    assert commit_res.status_code == 200
+    created = commit_res.json()["trades"]
+    assert len(created) == 1
+    assert created[0]["entry_date"] == "2026-01-14T23:10:00Z"
+    assert created[0]["exit_date"] == "2026-01-15T00:30:00Z"
+    client.delete(f"/api/v1/trades/{created[0]['id']}", headers=headers)
+
+    # Deposits preview with Europe/Kyiv timezone
+    dep_csv = (
+        "time,action,accountValueChange,fee,source,destination\n"
+        "01/15/2026 - 01:15:00,deposit,250 USDC,0,,Hyperliquid\n"
+    )
+    dep_files = {"file": ("deposits_and_withdrawals.csv", dep_csv, "text/csv")}
+    dep_preview = client.post(
+        "/api/v1/deposits/import/hyperliquid/preview?timezone=Europe/Kyiv",
+        headers=headers,
+        files=dep_files,
+    )
+    assert dep_preview.status_code == 200
+    dep_items = dep_preview.json()["items"]
+    assert len(dep_items) == 1
+    assert dep_items[0]["deposit_date"] == "2026-01-14T23:15:00Z"
+
+
 

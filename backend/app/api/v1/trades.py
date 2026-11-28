@@ -31,6 +31,12 @@ from app.services.account_service import (
 
 router = APIRouter(prefix="/trades", tags=["Угоди"])
 
+
+def _normalize_utc_naive(dt: datetime) -> datetime:
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
 @router.get("", response_model=TradeListResponse)
 def list_trades(
     market: Optional[str] = Query(None, description="Фільтр за ринком (CRYPTO, FOREX, STOCKS тощо)"),
@@ -202,6 +208,7 @@ async def preview_hyperliquid_trades(
     file: UploadFile = File(...),
     account_id: Optional[int] = Query(None, description="ID торгового акаунту для імпорту"),
     quote: str = Query("USDT", description="Валюта котирування (USDT або USDC)"),
+    tz_name: Optional[str] = Query("UTC", alias="timezone", description="Таймзона дат у CSV (напр. Europe/Kyiv або UTC)"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -216,7 +223,7 @@ async def preview_hyperliquid_trades(
         raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
 
     try:
-        parsed_trades = parse_hyperliquid_csv(csv_text, default_quote=quote)
+        parsed_trades = parse_hyperliquid_csv(csv_text, default_quote=quote, source_timezone=tz_name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -334,8 +341,8 @@ def commit_trades_import(
     total_pnl = 0.0
 
     for pt in payload.trades:
-        entry_naive = pt.entry_date.replace(tzinfo=None) if pt.entry_date else datetime.utcnow()
-        exit_naive = pt.exit_date.replace(tzinfo=None) if pt.exit_date else None
+        entry_naive = _normalize_utc_naive(pt.entry_date) if pt.entry_date else datetime.utcnow()
+        exit_naive = _normalize_utc_naive(pt.exit_date) if pt.exit_date else None
         target_status = pt.status.upper() if pt.status else "CLOSED"
 
         dedup_key = (
@@ -434,6 +441,7 @@ async def import_hyperliquid_trades(
     file: UploadFile = File(...),
     account_id: Optional[int] = Query(None, description="ID торгового акаунту для імпорту"),
     quote: str = Query("USDT", description="Валюта котирування (USDT або USDC)"),
+    tz_name: Optional[str] = Query("UTC", alias="timezone", description="Таймзона дат у CSV (напр. Europe/Kyiv або UTC)"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -448,7 +456,7 @@ async def import_hyperliquid_trades(
         raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
 
     try:
-        parsed_trades = parse_hyperliquid_csv(csv_text, default_quote=quote)
+        parsed_trades = parse_hyperliquid_csv(csv_text, default_quote=quote, source_timezone=tz_name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

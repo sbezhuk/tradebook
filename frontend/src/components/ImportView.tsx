@@ -123,6 +123,50 @@ export const ImportView: React.FC<ImportViewProps> = ({
   const [isCommitting, setIsCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importQuote, setImportQuote] = useState<'USDT' | 'USDC'>('USDT');
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+
+  const detectedTimezone = useMemo(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch {
+      return 'UTC';
+    }
+  }, []);
+  const [importTimezone, setImportTimezone] = useState<string>(detectedTimezone);
+
+  const timezoneOptions = useMemo(() => {
+    const commonZones = [
+      detectedTimezone,
+      'UTC',
+      'Europe/Kyiv',
+      'Europe/Warsaw',
+      'Europe/Berlin',
+      'Europe/London',
+      'America/New_York',
+      'America/Chicago',
+      'America/Los_Angeles',
+      'Asia/Dubai',
+      'Asia/Singapore',
+      'Asia/Tokyo',
+    ];
+    const unique = Array.from(new Set(commonZones.filter(Boolean)));
+    const formatOffsetLabel = (tz: string) => {
+      if (tz === 'UTC') return 'UTC (UTC+0)';
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          timeZoneName: 'shortOffset',
+        }).formatToParts(new Date());
+        const offsetPart = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+        const cleanOffset = offsetPart.replace('GMT', 'UTC');
+        const suffix = tz === detectedTimezone ? ' • Ваш пояс' : '';
+        return `${tz} (${cleanOffset}${suffix})`;
+      } catch {
+        return tz;
+      }
+    };
+    return unique.map((tz) => ({ value: tz, label: formatOffsetLabel(tz) }));
+  }, [detectedTimezone]);
 
   const handleSwitchAllQuotes = (newQuote: 'USDT' | 'USDC') => {
     setImportQuote(newQuote);
@@ -171,6 +215,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   const resetAll = () => {
     setStage('upload');
     setSourceFileName('');
+    setUploadedFile(null);
     setError(null);
     setPreviewTrades([]);
     setPreviewDeposits([]);
@@ -195,19 +240,21 @@ export const ImportView: React.FC<ImportViewProps> = ({
   };
 
   // Step 1: Read file and generate preview
-  const handleReadFile = async (file: File) => {
+  const handleReadFile = async (file: File, tzOverride?: string) => {
     if (!file.name.toLowerCase().endsWith('.csv')) {
       setError(`Будь ласка, оберіть CSV файл (наприклад, ${cfg.csvExample} з Hyperliquid)`);
       return;
     }
 
+    const tzToUse = tzOverride ?? importTimezone;
     setIsReading(true);
     setError(null);
     setSourceFileName(file.name);
+    setUploadedFile(file);
 
     try {
       if (mode === 'trades') {
-        const previewRes = await api.previewHyperliquidCsv(file, resolvedTargetId, importQuote);
+        const previewRes = await api.previewHyperliquidCsv(file, resolvedTargetId, importQuote, tzToUse);
         if (previewRes.items.length === 0) {
           throw new Error('У файлі не знайдено записів угод Hyperliquid');
         }
@@ -218,7 +265,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
         );
         setSelectedIds(defaultSelected);
       } else {
-        const previewRes = await api.previewHyperliquidDepositsCsv(file, resolvedTargetId);
+        const previewRes = await api.previewHyperliquidDepositsCsv(file, resolvedTargetId, tzToUse);
         if (previewRes.items.length === 0) {
           throw new Error('У файлі не знайдено записів депозитів Hyperliquid');
         }
@@ -234,6 +281,13 @@ export const ImportView: React.FC<ImportViewProps> = ({
       setStage('upload');
     } finally {
       setIsReading(false);
+    }
+  };
+
+  const handleTimezoneChange = (nextTz: string) => {
+    setImportTimezone(nextTz);
+    if (stage === 'preview' && uploadedFile && !isReading && !isCommitting) {
+      handleReadFile(uploadedFile, nextTz);
     }
   };
 
@@ -601,6 +655,24 @@ export const ImportView: React.FC<ImportViewProps> = ({
                 </p>
               </div>
 
+              {/* Timezone Selection */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
+                <div>
+                  <div className="text-xs font-semibold text-white">Часовий пояс файлу (Timezone)</div>
+                  <div className="text-[11px] text-purple-200/60 mt-0.5">
+                    Hyperliquid експортує час у локальній таймзоні браузера без зміщення — вкажіть пояс, у якому був сформований CSV.
+                  </div>
+                </div>
+                <div className="w-full sm:w-64 shrink-0">
+                  <GlassSelect
+                    variant="field"
+                    value={importTimezone}
+                    onChange={handleTimezoneChange}
+                    options={timezoneOptions}
+                  />
+                </div>
+              </div>
+
               {/* Quote Currency Selection for Trades */}
               {mode === 'trades' && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
@@ -736,7 +808,15 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2 self-start md:self-auto shrink-0">
+                <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+                  <div className="w-48">
+                    <GlassSelect
+                      variant="field"
+                      value={importTimezone}
+                      onChange={handleTimezoneChange}
+                      options={timezoneOptions}
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={resetAll}
