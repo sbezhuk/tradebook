@@ -55,7 +55,7 @@ const HYPERLIQUID_MODE_CONFIG: Record<
     tabLabel: string;
     title: string;
     subtitle: string;
-    csvExample: string;
+    fileTargetText: string;
     menuPath: string;
     instructionsBody: string;
     readingText: string;
@@ -69,7 +69,7 @@ const HYPERLIQUID_MODE_CONFIG: Record<
     tabLabel: 'Угоди',
     title: 'Імпорт угод з Hyperliquid',
     subtitle: 'Попередній перегляд, коригування та вибіркове збереження угод',
-    csvExample: 'trade_history.csv',
+    fileTargetText: 'з угодами',
     menuPath: 'Portfolio → Trade History → Export to CSV',
     instructionsBody:
       'Система прочитає CSV, зведе часткові ордери у завершені угоди та надасть вам можливість переглянути, відредагувати та обрати записи перед збереженням.',
@@ -83,7 +83,7 @@ const HYPERLIQUID_MODE_CONFIG: Record<
     tabLabel: 'Депозити та виведення',
     title: 'Імпорт депозитів з Hyperliquid',
     subtitle: 'Попередній перегляд та вибіркове завантаження поповнень і переказів',
-    csvExample: 'deposits_and_withdrawals.csv',
+    fileTargetText: 'із депозитами',
     menuPath: 'Portfolio → Deposits and Withdrawals → Export to CSV',
     instructionsBody:
       'Система розпізнає поповнення, перекази та зняття з точними датами й сумами, щоб ви могли переглянути та внести корективи перед імпортом.',
@@ -243,7 +243,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   // Step 1: Read file and generate preview
   const handleReadFile = async (file: File, tzOverride?: string) => {
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError(`Будь ласка, оберіть CSV файл (наприклад, ${cfg.csvExample} з Hyperliquid)`);
+      setError('Будь ласка, оберіть коректний .csv файл, експортований з Hyperliquid');
       return;
     }
 
@@ -521,7 +521,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-purple-200/60 leading-relaxed">
-                Імпорт історії угод (<span className="font-mono text-purple-100/90">trade_history.csv</span>) та депозитів (<span className="font-mono text-purple-100/90">deposits_and_withdrawals.csv</span>) з попереднім переглядом.
+                Імпорт історії угод та депозитів із CSV-файлів Hyperliquid з попереднім переглядом.
               </p>
             </button>
 
@@ -708,29 +708,6 @@ export const ImportView: React.FC<ImportViewProps> = ({
                 {cfg.instructionsBody}
               </div>
 
-              {mode === 'deposits' && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-white/[0.05] flex items-center justify-center text-purple-200/70 shrink-0">
-                      <Wallet className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white">Бажаєте внести депозит вручну?</div>
-                      <div className="text-[11px] text-purple-200/60">
-                        Ви можете додати одне поповнення або виведення вручну.
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onOpenDeposits}
-                    className="px-3.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-white text-xs font-semibold transition-all cursor-pointer whitespace-nowrap self-start sm:self-auto shrink-0"
-                  >
-                    Внести депозит вручну
-                  </button>
-                </div>
-              )}
-
               {/* Upload Drop Zone */}
               <div
                 onDragOver={(e) => {
@@ -769,7 +746,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       <UploadCloud className="w-6 h-6" />
                     </div>
                     <div className="text-sm font-semibold text-white">
-                      Натисніть або перетягніть <span className="font-mono text-[#c49bff]">{cfg.csvExample}</span> сюди
+                      Натисніть або перетягніть <span className="text-[#c49bff]">CSV-файл</span> {cfg.fileTargetText} сюди
                     </div>
                     <div className="text-xs text-purple-200/45">
                       Файл буде зчитано і відкрито у режимі попереднього перегляду для вашої перевірки

@@ -245,6 +245,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
       {
         date: string;
         pnl: number;
+        rawPnl: number;
         tradesCount: number;
         winsCount: number;
         lossesCount: number;
@@ -252,6 +253,8 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
         winRate: number;
         grossProfit: number;
         grossLoss: number;
+        rawGrossProfit: number;
+        rawGrossLoss: number;
         profitFactor: number;
         bestTrade: number;
         worstTrade: number;
@@ -266,6 +269,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
         map.set(item.date, {
           date: item.date,
           pnl: item.total_pnl,
+          rawPnl: item.total_pnl,
           tradesCount: item.trades_count,
           winsCount: item.winning_trades ?? 0,
           lossesCount: item.losing_trades ?? 0,
@@ -273,6 +277,8 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
           winRate: item.win_rate ?? 0,
           grossProfit: item.gross_profit ?? 0,
           grossLoss: item.gross_loss ?? 0,
+          rawGrossProfit: item.gross_profit ?? 0,
+          rawGrossLoss: item.gross_loss ?? 0,
           profitFactor: item.profit_factor ?? 0,
           bestTrade: item.best_trade ?? 0,
           worstTrade: item.worst_trade ?? 0,
@@ -305,6 +311,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
       map.set(dateKey, {
         date: dateKey,
         pnl: Math.round(pnlSum * 100) / 100,
+        rawPnl: pnlSum,
         tradesCount: closed.length,
         winsCount: wins.length,
         lossesCount: losses.length,
@@ -312,6 +319,8 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
         winRate: closed.length > 0 ? Math.round((wins.length / closed.length) * 1000) / 10 : 0,
         grossProfit: Math.round(gp * 100) / 100,
         grossLoss: Math.round(gl * 100) / 100,
+        rawGrossProfit: gp,
+        rawGrossLoss: gl,
         profitFactor: Math.round(pf * 100) / 100,
         bestTrade: Math.round(best * 100) / 100,
         worstTrade: Math.round(worst * 100) / 100,
@@ -342,13 +351,13 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
       if (!dateKey.startsWith(currentMonthKey)) continue;
       if (stats.tradesCount > 0) {
         daysWithTrades += 1;
-        totalPnl += stats.pnl;
+        totalPnl += stats.rawPnl;
         totalTrades += stats.tradesCount;
         winningTrades += stats.winsCount;
         losingTrades += stats.lossesCount;
         breakevenTrades += stats.breakevenCount;
-        grossProfit += stats.grossProfit;
-        grossLoss += stats.grossLoss;
+        grossProfit += stats.rawGrossProfit;
+        grossLoss += stats.rawGrossLoss;
 
         if (stats.pnl > 0) greenDays += 1;
         else if (stats.pnl < 0) redDays += 1;
@@ -497,7 +506,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
 
       weekDays.forEach((cell) => {
         if (cell.stats && cell.stats.tradesCount > 0) {
-          totalPnl += cell.stats.pnl;
+          totalPnl += cell.stats.rawPnl;
           tradesCount += cell.stats.tradesCount;
           winsCount += cell.stats.winsCount;
           lossesCount += cell.stats.lossesCount;
