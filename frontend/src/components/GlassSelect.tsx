@@ -10,7 +10,7 @@ interface GlassSelectProps {
   value: string;
   onChange: (value: string) => void;
   options: GlassSelectOption[];
-  variant?: 'pill' | 'field';
+  variant?: 'pill' | 'field' | 'bare';
   size?: 'sm' | 'md';
   highlight?: boolean;
   className?: string;
@@ -54,7 +54,9 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
   }, []);
 
   const triggerBase =
-    variant === 'pill'
+    variant === 'bare'
+      ? `inline-flex items-center justify-between gap-1.5 text-[11px] font-medium whitespace-nowrap cursor-pointer select-none text-purple-100/85 hover:text-white transition-colors`
+      : variant === 'pill'
       ? size === 'sm'
         ? `glass-input h-7.5 px-2.5 rounded-lg inline-flex items-center justify-between gap-1.5 text-[11px] font-medium whitespace-nowrap cursor-pointer select-none ${
             highlight ? 'border-[#c49bff]/45 text-[#e2ccff]' : 'text-purple-100'

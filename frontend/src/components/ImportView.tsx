@@ -30,6 +30,7 @@ import {
   ArrowDownLeft,
   X,
   Eye,
+  Clock,
 } from 'lucide-react';
 
 export type ImportPlatform = 'hyperliquid' | 'okx';
@@ -809,12 +810,16 @@ export const ImportView: React.FC<ImportViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
-                  <div className="w-48">
+                  <div className="flex items-center gap-1 h-8 pl-2.5 pr-1 rounded-xl bg-white/[0.05] border border-white/[0.08] text-purple-200/80 text-xs">
+                    <Clock className="w-3 h-3 shrink-0 text-[#c49bff]" />
                     <GlassSelect
-                      variant="field"
+                      variant="bare"
+                      size="sm"
                       value={importTimezone}
                       onChange={handleTimezoneChange}
                       options={timezoneOptions}
+                      menuAlign="right"
+                      menuDirection="up"
                     />
                   </div>
                   <button
