@@ -603,34 +603,87 @@ export const ImportView: React.FC<ImportViewProps> = ({
             )}
           </div>
 
-          {/* Account Selector in upload mode */}
-          {stage === 'upload' && accounts.length > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
-              <div>
-                <div className="text-xs font-semibold text-white">Акаунт призначення</div>
-                <div className="text-[11px] text-purple-200/55 mt-0.5">
-                  Усі імпортовані записи будуть привʼязані до вибраного портфелю.
-                </div>
-              </div>
-              <div className="w-full sm:w-64 shrink-0">
+          {/* Compact Settings Toolbar in upload mode */}
+          {stage === 'upload' && (
+            <div className="flex flex-wrap items-center gap-2 px-1">
+              {/* Account */}
+              {accounts.length > 0 && (
+                <>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] text-purple-200/50 whitespace-nowrap">Акаунт</span>
+                    <div className="w-44">
+                      <GlassSelect
+                        variant="pill"
+                        size="sm"
+                        value={
+                          selectedAccountId
+                            ? String(selectedAccountId)
+                            : activeAccountId
+                            ? String(activeAccountId)
+                            : accounts[0]
+                            ? String(accounts[0].id)
+                            : ''
+                        }
+                        onChange={(val) => setSelectedAccountId(val ? Number(val) : null)}
+                        options={accounts.map((acc) => ({
+                          value: String(acc.id),
+                          label: `${acc.name} (${acc.platform})`,
+                        }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="h-4 w-px bg-white/[0.1]" />
+                </>
+              )}
+
+              {/* Timezone */}
+              <div className="flex items-center gap-2 shrink-0">
+                <Clock className="w-3 h-3 text-purple-200/40 shrink-0" />
+                <span className="text-[11px] text-purple-200/50 whitespace-nowrap">Таймзона</span>
                 <GlassSelect
-                  variant="field"
-                  value={
-                    selectedAccountId
-                      ? String(selectedAccountId)
-                      : activeAccountId
-                      ? String(activeAccountId)
-                      : accounts[0]
-                      ? String(accounts[0].id)
-                      : ''
-                  }
-                  onChange={(val) => setSelectedAccountId(val ? Number(val) : null)}
-                  options={accounts.map((acc) => ({
-                    value: String(acc.id),
-                    label: `${acc.name} (${acc.platform})`,
-                  }))}
+                  variant="pill"
+                  size="sm"
+                  value={importTimezone}
+                  onChange={handleTimezoneChange}
+                  options={timezoneOptions}
+                  menuDirection="down"
                 />
               </div>
+
+              {/* Quote — trades only */}
+              {mode === 'trades' && (
+                <>
+                  <div className="h-4 w-px bg-white/[0.1]" />
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] text-purple-200/50 whitespace-nowrap">Quote</span>
+                    <div className="inline-flex p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.08]">
+                      <button
+                        type="button"
+                        onClick={() => setImportQuote('USDT')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                          importQuote === 'USDT'
+                            ? 'bg-[#c49bff]/25 text-[#c49bff]'
+                            : 'text-purple-200/55 hover:text-white'
+                        }`}
+                      >
+                        USDT
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImportQuote('USDC')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                          importQuote === 'USDC'
+                            ? 'bg-[#c49bff]/25 text-[#c49bff]'
+                            : 'text-purple-200/55 hover:text-white'
+                        }`}
+                      >
+                        USDC
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -647,71 +700,13 @@ export const ImportView: React.FC<ImportViewProps> = ({
           {/* ======================================================== */}
           {stage === 'upload' && (
             <>
-              {/* Instructions */}
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-purple-200/70 space-y-1">
-                <div className="font-semibold text-white">Як отримати файл у Hyperliquid:</div>
-                <p className="text-xs text-purple-200/60 leading-relaxed">
-                  Перейдіть у <span className="text-[#c49bff] font-medium">{cfg.menuPath}</span>.{' '}
-                  {cfg.instructionsBody}
-                </p>
+              {/* Instructions — compact inline hint */}
+              <div className="px-1 text-[11px] text-purple-200/50 leading-relaxed">
+                <span className="text-purple-200/70 font-medium">Як отримати файл:</span>{' '}
+                перейдіть у{' '}
+                <span className="text-[#c49bff] font-medium">{cfg.menuPath}</span>.{' '}
+                {cfg.instructionsBody}
               </div>
-
-              {/* Timezone Selection */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
-                <div>
-                  <div className="text-xs font-semibold text-white">Часовий пояс файлу (Timezone)</div>
-                  <div className="text-[11px] text-purple-200/60 mt-0.5">
-                    Hyperliquid експортує час у локальній таймзоні браузера без зміщення — вкажіть пояс, у якому був сформований CSV.
-                  </div>
-                </div>
-                <div className="w-full sm:w-64 shrink-0">
-                  <GlassSelect
-                    variant="field"
-                    value={importTimezone}
-                    onChange={handleTimezoneChange}
-                    options={timezoneOptions}
-                  />
-                </div>
-              </div>
-
-              {/* Quote Currency Selection for Trades */}
-              {mode === 'trades' && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
-                  <div>
-                    <div className="text-xs font-semibold text-white">Формат котирування пар (Quote Currency)</div>
-                    <div className="text-[11px] text-purple-200/60 mt-0.5">
-                      Символи ордерів будуть автоматично імпортовані як пари{' '}
-                      <span className="font-mono text-purple-200/80 font-bold">n/{importQuote}</span> (наприклад,{' '}
-                      <span className="font-mono text-white">BTC/{importQuote}</span> або{' '}
-                      <span className="font-mono text-white">NVDA/{importQuote} (IO)</span>).
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 self-start sm:self-auto shrink-0 bg-white/[0.03] p-1 rounded-xl border border-white/[0.08]">
-                    <button
-                      type="button"
-                      onClick={() => setImportQuote('USDT')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
-                        importQuote === 'USDT'
-                          ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                          : 'text-purple-200/60 hover:text-white'
-                      }`}
-                    >
-                      /USDT
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setImportQuote('USDC')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
-                        importQuote === 'USDC'
-                          ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                          : 'text-purple-200/60 hover:text-white'
-                      }`}
-                    >
-                      /USDC
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {mode === 'deposits' && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
