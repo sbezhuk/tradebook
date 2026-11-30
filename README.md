@@ -266,6 +266,49 @@ OTP_DEMO_BYPASS=true
 
 ---
 
+## 🌐 Production (Nginx)
+
+Бекенд зберігає завантажені скріншоти та графіки у директорії `backend/uploads/` (див. `UPLOAD_DIR` у `backend/app/core/config.py`) і повертає клієнту відносний URL вигляду `/uploads/<filename>`.
+
+При розгортанні за **Nginx** необхідно переконатися, що `location /uploads/` вказує саме на `backend/uploads/` (а не в корінь проекту):
+
+```nginx
+server {
+    listen 80;
+    server_name _;
+
+    root /opt/tradebook/frontend/dist;
+    index index.html;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Важливо: шлях має вести в backend/uploads/, куди FastAPI зберігає файли
+    location /uploads/ {
+        alias /opt/tradebook/backend/uploads/;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+Після зміни конфігурації Nginx:
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+---
+
 ## 📱 Mobile-Ready API та підключення клієнтів
 
 API TradeBook спроектовано за принципами RESTful API з повною сумісністю з мобільними платформами (iOS / Swift, Android / Kotlin, Flutter / Dart, React Native):
