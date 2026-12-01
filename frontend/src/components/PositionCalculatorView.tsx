@@ -226,12 +226,36 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
   };
 
   const handleCopy = async (field: 'qty' | 'sl' | 'tp' | 'notional', text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        // fall through to textarea fallback
+      }
+    }
+
+    if (!copied) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      textarea.style.top = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      try {
+        copied = document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    if (copied) {
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 1500);
-    } catch {
-      // ignore clipboard errors
     }
   };
 
