@@ -13,6 +13,8 @@ import { TradeModal } from './components/TradeModal';
 import { TradeDetailModal } from './components/TradeDetailModal';
 import { ImportView } from './components/ImportView';
 import type { ImportMode } from './components/ImportView';
+import { PositionCalculatorView } from './components/PositionCalculatorView';
+import type { TradePrefillData } from './components/PositionCalculatorView';
 import { DepositModal } from './components/DepositModal';
 import { AccountModal } from './components/AccountModal';
 import type {
@@ -114,6 +116,7 @@ export const AppContent: React.FC = () => {
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [closeTradeMode, setCloseTradeMode] = useState(false);
+  const [tradePrefill, setTradePrefill] = useState<TradePrefillData | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>('trades');
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [depositModalMode, setDepositModalMode] = useState<'deposit' | 'withdraw'>('deposit');
@@ -352,6 +355,7 @@ export const AppContent: React.FC = () => {
 
   const handleOpenEdit = (trade: Trade, closeMode = false) => {
     setEditingTrade(trade);
+    setTradePrefill(null);
     setCloseTradeMode(closeMode);
     setIsTradeModalOpen(true);
   };
@@ -363,6 +367,14 @@ export const AppContent: React.FC = () => {
 
   const handleOpenNew = () => {
     setEditingTrade(null);
+    setTradePrefill(null);
+    setCloseTradeMode(false);
+    setIsTradeModalOpen(true);
+  };
+
+  const handleOpenNewFromCalc = (prefill: TradePrefillData) => {
+    setEditingTrade(null);
+    setTradePrefill(prefill);
     setCloseTradeMode(false);
     setIsTradeModalOpen(true);
   };
@@ -516,6 +528,15 @@ export const AppContent: React.FC = () => {
             />
           )}
 
+          {currentTab === 'calculator' && (
+            <PositionCalculatorView
+              currentBalance={analytics?.current_balance ?? 0}
+              accounts={accounts}
+              activeAccountId={activeAccountId}
+              onCreateTradeFromCalc={handleOpenNewFromCalc}
+            />
+          )}
+
           {currentTab === 'import' && (
             <ImportView
               mode={importMode}
@@ -551,10 +572,13 @@ export const AppContent: React.FC = () => {
         onClose={() => {
           setIsTradeModalOpen(false);
           setCloseTradeMode(false);
+          setTradePrefill(null);
         }}
         onSave={handleSaveTrade}
         editTrade={editingTrade}
         initialCloseMode={closeTradeMode}
+        prefillData={tradePrefill}
+        currentBalance={analytics?.current_balance ?? 0}
         accounts={accounts}
         activeAccountId={activeAccountId}
       />

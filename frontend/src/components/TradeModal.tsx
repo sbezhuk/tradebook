@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Trade, TradeFormData, MarketType, DirectionType, StatusType, TradingAccount } from '../types';
+import type { TradePrefillData } from './PositionCalculatorView';
 import { api } from '../api/client';
 import { GlassSelect } from './GlassSelect';
 import { GlassDateTimePicker } from './GlassDateTimePicker';
@@ -31,6 +32,8 @@ interface TradeModalProps {
   onSave: (data: TradeFormData, id?: number) => Promise<void>;
   editTrade?: Trade | null;
   initialCloseMode?: boolean;
+  prefillData?: TradePrefillData | null;
+  currentBalance?: number;
   accounts?: TradingAccount[];
   activeAccountId?: number | null;
 }
@@ -52,6 +55,8 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   onSave,
   editTrade,
   initialCloseMode = false,
+  prefillData = null,
+  currentBalance = 0,
   accounts = [],
   activeAccountId = null,
 }) => {
@@ -89,6 +94,13 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Inline position size calculator state
+  const [showSizeCalc, setShowSizeCalc] = useState(false);
+  const [calcBalance, setCalcBalance] = useState<string>(() =>
+    currentBalance > 0 ? currentBalance.toFixed(2) : '10000'
+  );
+  const [calcRiskPct, setCalcRiskPct] = useState<string>('1');
 
   useEffect(() => {
     setStep(1);
@@ -132,18 +144,26 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       setChartUrl(editTrade.chart_url || '');
     } else {
       setAccountId(defaultAccountId);
-      setSymbol('');
-      setMarket('CRYPTO');
-      setDirection('LONG');
+      setSymbol(prefillData?.symbol ?? '');
+      setMarket(prefillData?.market ?? 'CRYPTO');
+      setDirection(prefillData?.direction ?? 'LONG');
       setStatus('OPEN');
       const nowStr = toLocalInputValue(new Date());
       setEntryDate(nowStr);
       setExitDate('');
-      setEntryPrice('');
+      setEntryPrice(
+        prefillData?.entry_price !== undefined ? String(prefillData.entry_price) : ''
+      );
       setExitPrice('');
-      setQuantity('1');
-      setStopLoss('');
-      setTakeProfit('');
+      setQuantity(
+        prefillData?.quantity !== undefined ? String(prefillData.quantity) : '1'
+      );
+      setStopLoss(
+        prefillData?.stop_loss !== undefined ? String(prefillData.stop_loss) : ''
+      );
+      setTakeProfit(
+        prefillData?.take_profit !== undefined ? String(prefillData.take_profit) : ''
+      );
       setFees('0');
       setFunding('0');
       setTags('');
@@ -153,7 +173,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       setFollowedRules(true);
       setChartUrl('');
     }
-  }, [editTrade, initialCloseMode, isOpen, defaultAccountId]);
+    setShowSizeCalc(false);
+    setCalcBalance(currentBalance > 0 ? currentBalance.toFixed(2) : '10000');
+  }, [editTrade, initialCloseMode, isOpen, defaultAccountId, prefillData, currentBalance]);
 
   const handleStatusChange = (nextStatus: StatusType) => {
     setStatus(nextStatus);
@@ -563,7 +585,22 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               {/* Quantity, Entry Price, Exit Price */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Об'єм позиції *</label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-medium text-purple-200/70">Об'єм позиції *</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeCalc((v) => !v)}
+                      className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                        showSizeCalc
+                          ? 'bg-[#c49bff]/20 text-[#c49bff] border-[#c49bff]/40'
+                          : 'bg-white/[0.04] text-purple-200/65 hover:text-[#c49bff] border-white/[0.08]'
+                      }`}
+                      title="Розрахувати об'єм за ризиком"
+                    >
+                      <Calculator className="w-2.5 h-2.5" />
+                      <span>По ризику</span>
+                    </button>
+                  </div>
                   <input
                     type="number"
                     step="any"
@@ -609,6 +646,125 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   />
                 </div>
               </div>
+
+              {showSizeCalc && (
+                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-[#c49bff]/25 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#c49bff] flex items-center gap-1.5">
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>Швидкий розрахунок об’єму позиції</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[0.5, 1, 2].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setCalcRiskPct(String(pct))}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold cursor-pointer ${
+                            parseFloat(calcRiskPct) === pct
+                              ? 'bg-[#c49bff] text-[#110820]'
+                              : 'bg-white/[0.05] text-purple-200/70 hover:text-white'
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] text-purple-200/60 mb-1">Баланс ($)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={calcBalance}
+                        onChange={(e) => setCalcBalance(e.target.value)}
+                        className="glass-input w-full rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-purple-200/60 mb-1">Ризик (%)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={calcRiskPct}
+                        onChange={(e) => setCalcRiskPct(e.target.value)}
+                        className="glass-input w-full rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-rose-400/90 mb-1">Stop Loss</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={stopLoss}
+                        onChange={(e) => setStopLoss(e.target.value)}
+                        placeholder={direction === 'LONG' ? '64000' : '66000'}
+                        className="glass-input w-full rounded-lg px-2.5 py-1.5 text-xs text-rose-300 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const b = parseFloat(calcBalance) || 0;
+                    const rPct = parseFloat(calcRiskPct) || 0;
+                    const riskUsd = (b * rPct) / 100;
+                    const slValid =
+                      numEntry > 0 &&
+                      numSL > 0 &&
+                      ((direction === 'LONG' && numSL < numEntry) ||
+                        (direction === 'SHORT' && numSL > numEntry));
+                    const qty = slValid ? riskUsd / Math.abs(numEntry - numSL) : 0;
+                    const formattedQty =
+                      qty >= 1000
+                        ? qty.toFixed(2)
+                        : qty >= 1
+                        ? qty.toFixed(4)
+                        : qty >= 0.01
+                        ? qty.toFixed(5)
+                        : qty.toFixed(6);
+
+                    return (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06] text-[11px]">
+                        <div className="flex items-center gap-3 font-mono">
+                          <span className="text-purple-200/60">
+                            Ризик: <strong className="text-rose-400">${riskUsd.toFixed(2)}</strong>
+                          </span>
+                          {slValid ? (
+                            <>
+                              <span className="text-purple-200/60">
+                                Об’єм: <strong className="text-white">{formattedQty}</strong>
+                              </span>
+                              <span className="text-purple-200/60">
+                                Сума: <strong className="text-[#c49bff]">${(qty * numEntry).toFixed(0)}</strong>
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-amber-300/80 font-sans">
+                              Вкажіть коректні ціну входу та Stop Loss
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!slValid || qty <= 0}
+                          onClick={() => {
+                            setQuantity(formattedQty);
+                            setShowSizeCalc(false);
+                          }}
+                          className="px-3 py-1 rounded-lg bg-[#c49bff] text-[#110820] font-semibold text-[11px] disabled:opacity-40 cursor-pointer"
+                        >
+                          Застосувати
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
 
               {status === 'OPEN' && (
                 <div className="p-3 rounded-2xl bg-[#c49bff]/10 border border-[#c49bff]/25 text-[11px] text-purple-100/85 flex items-center space-x-2">
