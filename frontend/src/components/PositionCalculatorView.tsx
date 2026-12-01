@@ -15,8 +15,8 @@ import {
   Percent,
   DollarSign,
   Scale,
-  Crosshair,
   Gauge,
+  Wallet,
 } from 'lucide-react';
 
 export interface TradePrefillData {
@@ -36,13 +36,18 @@ interface PositionCalculatorViewProps {
   onCreateTradeFromCalc: (prefill: TradePrefillData) => void;
 }
 
-type CalcMode = 'margin_rr' | 'from_sl';
 type RiskBasis = 'balance' | 'margin';
 
+const QUICK_SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
+const MARGIN_BALANCE_PCTS = [5, 10, 25, 50, 100];
+const LEVERAGE_PRESETS = [1, 5, 10, 15, 20, 30, 40];
 const RISK_PRESETS = [0.5, 1, 1.5, 2, 3, 5];
 const RR_PRESETS = [1.5, 2, 2.5, 3, 4, 5];
-const LEVERAGE_PRESETS = [1, 5, 10, 15, 20, 30, 40];
-const MARGIN_BALANCE_PCTS = [5, 10, 25, 50, 100];
+const FEE_PRESETS = [
+  { label: '0%', value: '0' },
+  { label: '0.02%', value: '0.02' },
+  { label: '0.05%', value: '0.05' },
+];
 
 export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
   currentBalance,
@@ -52,7 +57,6 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
 }) => {
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
 
-  const [calcMode, setCalcMode] = useState<CalcMode>('margin_rr');
   const [symbol, setSymbol] = useState('BTC/USDT');
   const [market, setMarket] = useState<MarketType>('CRYPTO');
   const [direction, setDirection] = useState<DirectionType>('LONG');
@@ -62,7 +66,6 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
   );
   const [balanceTouched, setBalanceTouched] = useState(false);
 
-  // Margin & Leverage (1-40x)
   const [marginInput, setMarginInput] = useState<string>(() => {
     const base = currentBalance > 0 ? currentBalance : 10000;
     return (base * 0.1).toFixed(2);
@@ -70,22 +73,15 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
   const [marginTouched, setMarginTouched] = useState(false);
   const [leverage, setLeverage] = useState<number>(10);
 
-  // Risk (%)
   const [riskBasis, setRiskBasis] = useState<RiskBasis>('balance');
   const [riskPercent, setRiskPercent] = useState<string>('1');
-
-  // Target R:R (for margin_rr mode)
   const [targetRR, setTargetRR] = useState<string>('3');
 
-  // Prices
   const [entryPrice, setEntryPrice] = useState<string>('');
-  const [manualStopLoss, setManualStopLoss] = useState<string>('');
-  const [manualTakeProfit, setManualTakeProfit] = useState<string>('');
   const [feePercent, setFeePercent] = useState<string>('0.05');
 
   const [copiedField, setCopiedField] = useState<'qty' | 'sl' | 'tp' | 'notional' | null>(null);
 
-  // Sync balance & default 10% margin from active account until manually edited
   useEffect(() => {
     if (!balanceTouched && currentBalance > 0) {
       setBalanceInput(currentBalance.toFixed(2));
@@ -100,8 +96,6 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
   const numRiskPct = Math.max(0, parseFloat(riskPercent) || 0);
   const numRR = Math.max(0, parseFloat(targetRR) || 0);
   const numEntry = Math.max(0, parseFloat(entryPrice) || 0);
-  const numManualSL = Math.max(0, parseFloat(manualStopLoss) || 0);
-  const numManualTP = Math.max(0, parseFloat(manualTakeProfit) || 0);
   const numFeePct = Math.max(0, parseFloat(feePercent) || 0);
 
   const handleSyncBalance = () => {
@@ -131,236 +125,81 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
     return q.toFixed(6);
   };
 
-  // ==================== CORE CALCULATIONS ====================
   const calc = useMemo(() => {
     const feeRate = numFeePct / 100;
+    const notionalValue = numMargin * leverage;
+    const riskBaseAmount = riskBasis === 'balance' ? numBalance : numMargin;
+    const riskAmount = (riskBaseAmount * numRiskPct) / 100;
+    const effectiveRiskBalancePct = numBalance > 0 ? (riskAmount / numBalance) * 100 : 0;
 
-    if (calcMode === 'margin_rr') {
-      const notionalValue = numMargin * leverage;
-      const riskBaseAmount = riskBasis === 'balance' ? numBalance : numMargin;
-      const riskAmount = (riskBaseAmount * numRiskPct) / 100;
-      const effectiveRiskBalancePct = numBalance > 0 ? (riskAmount / numBalance) * 100 : 0;
+    const estimatedFees = notionalValue * feeRate * 2;
+    const netLossForMove = Math.max(0, riskAmount - estimatedFees);
+    const slMovePct = notionalValue > 0 ? (netLossForMove / notionalValue) * 100 : 0;
+    const tpMovePct = slMovePct * numRR;
 
-      // Estimated round-trip fees on notional
-      const estimatedFees = notionalValue * feeRate * 2;
-      // Net price move allowed for SL so total loss (price move + fees) <= riskAmount
-      const netLossForMove = Math.max(0, riskAmount - estimatedFees);
-      const slMovePct = notionalValue > 0 ? (netLossForMove / notionalValue) * 100 : 0;
-      const tpMovePct = slMovePct * numRR;
-
-      const potentialProfit = riskAmount * numRR;
-      const roePct = numMargin > 0 ? (potentialProfit / numMargin) * 100 : 0;
-      const roiBalancePct = numBalance > 0 ? (potentialProfit / numBalance) * 100 : 0;
-
-      const quantity = numEntry > 0 && notionalValue > 0 ? notionalValue / numEntry : 0;
-
-      let slPrice: number | null = null;
-      let tpPrice: number | null = null;
-      let liqPrice: number | null = null;
-
-      if (numEntry > 0) {
-        if (slMovePct > 0) {
-          if (direction === 'LONG') {
-            const rawSl = numEntry * (1 - slMovePct / 100);
-            slPrice = rawSl > 0 ? rawSl : null;
-            tpPrice = numEntry * (1 + tpMovePct / 100);
-          } else {
-            slPrice = numEntry * (1 + slMovePct / 100);
-            const rawTp = numEntry * (1 - tpMovePct / 100);
-            tpPrice = rawTp > 0 ? rawTp : null;
-          }
-        }
-        // Approx isolated liquidation price (1 / leverage)
-        if (leverage > 1) {
-          liqPrice =
-            direction === 'LONG'
-              ? numEntry * (1 - 1 / leverage)
-              : numEntry * (1 + 1 / leverage);
-        }
-      }
-
-      const marginExceedsBalance = numBalance > 0 && numMargin > numBalance;
-      const riskExceedsMargin = numMargin > 0 && riskAmount > numMargin;
-
-      let warning: string | null = null;
-      if (marginExceedsBalance) {
-        warning = 'Вказана маржа перевищує поточний баланс рахунку.';
-      } else if (riskExceedsMargin) {
-        warning =
-          'Сума ризику більша за виділену маржу — при ізольованій маржі позицію ліквідує раніше, ніж спрацює Stop Loss.';
-      } else if (numMargin > 0 && riskAmount > 0 && estimatedFees >= riskAmount) {
-        warning = 'Комісія перевищує суму ризику. Збільште ризик або зменшіть плече/маржу.';
-      }
-
-      return {
-        valid: numMargin > 0 && riskAmount > 0 && notionalValue > 0,
-        error: null as string | null,
-        warning,
-        margin: numMargin,
-        notionalValue,
-        quantity,
-        riskAmount,
-        effectiveRiskBalancePct,
-        slMovePct,
-        tpMovePct,
-        slPrice,
-        tpPrice,
-        liqPrice,
-        potentialProfit,
-        plannedRR: numRR,
-        roePct,
-        roiBalancePct,
-        estimatedFees,
-      };
-    }
-
-    // ==================== MODE 2: FROM STOP LOSS ====================
-    const riskAmount = (numBalance * numRiskPct) / 100;
-    if (numEntry <= 0 || numManualSL <= 0 || riskAmount <= 0) {
-      return {
-        valid: false,
-        error: null as string | null,
-        warning: null as string | null,
-        margin: 0,
-        notionalValue: 0,
-        quantity: 0,
-        riskAmount,
-        effectiveRiskBalancePct: numRiskPct,
-        slMovePct: 0,
-        tpMovePct: 0,
-        slPrice: numManualSL > 0 ? numManualSL : null,
-        tpPrice: numManualTP > 0 ? numManualTP : null,
-        liqPrice: null,
-        potentialProfit: 0,
-        plannedRR: null as number | null,
-        roePct: 0,
-        roiBalancePct: 0,
-        estimatedFees: 0,
-      };
-    }
-
-    if (direction === 'LONG' && numManualSL >= numEntry) {
-      return {
-        valid: false,
-        error: 'Для LONG-позиції Stop Loss має бути нижчим за ціну входу.',
-        warning: null,
-        margin: 0,
-        notionalValue: 0,
-        quantity: 0,
-        riskAmount,
-        effectiveRiskBalancePct: numRiskPct,
-        slMovePct: 0,
-        tpMovePct: 0,
-        slPrice: null,
-        tpPrice: null,
-        liqPrice: null,
-        potentialProfit: 0,
-        plannedRR: null,
-        roePct: 0,
-        roiBalancePct: 0,
-        estimatedFees: 0,
-      };
-    }
-    if (direction === 'SHORT' && numManualSL <= numEntry) {
-      return {
-        valid: false,
-        error: 'Для SHORT-позиції Stop Loss має бути вищим за ціну входу.',
-        warning: null,
-        margin: 0,
-        notionalValue: 0,
-        quantity: 0,
-        riskAmount,
-        effectiveRiskBalancePct: numRiskPct,
-        slMovePct: 0,
-        tpMovePct: 0,
-        slPrice: null,
-        tpPrice: null,
-        liqPrice: null,
-        potentialProfit: 0,
-        plannedRR: null,
-        roePct: 0,
-        roiBalancePct: 0,
-        estimatedFees: 0,
-      };
-    }
-
-    const stopDiff = Math.abs(numEntry - numManualSL);
-    const slMovePct = (stopDiff / numEntry) * 100;
-    const riskPerUnit = stopDiff + (numEntry + numManualSL) * feeRate;
-    const quantity = riskPerUnit > 0 ? riskAmount / riskPerUnit : 0;
-    const notionalValue = quantity * numEntry;
-    const requiredMargin = leverage > 0 ? notionalValue / leverage : notionalValue;
-    const estimatedFees = quantity * (numEntry + numManualSL) * feeRate;
-
-    let potentialProfit = 0;
-    let plannedRR: number | null = null;
-    let tpMovePct = 0;
-    let error: string | null = null;
-
-    if (numManualTP > 0) {
-      if (direction === 'LONG' && numManualTP <= numEntry) {
-        error = 'Для LONG-позиції Take Profit має бути вищим за ціну входу.';
-      } else if (direction === 'SHORT' && numManualTP >= numEntry) {
-        error = 'Для SHORT-позиції Take Profit має бути нижчим за ціну входу.';
-      } else {
-        const tpDiff = Math.abs(numManualTP - numEntry);
-        tpMovePct = (tpDiff / numEntry) * 100;
-        const tpFees = quantity * (numEntry + numManualTP) * feeRate;
-        potentialProfit = quantity * tpDiff - tpFees;
-        plannedRR = riskAmount > 0 ? potentialProfit / riskAmount : null;
-      }
-    }
-
-    const roePct = requiredMargin > 0 ? (potentialProfit / requiredMargin) * 100 : 0;
+    const potentialProfit = riskAmount * numRR;
+    const roePct = numMargin > 0 ? (potentialProfit / numMargin) * 100 : 0;
     const roiBalancePct = numBalance > 0 ? (potentialProfit / numBalance) * 100 : 0;
-    const liqPrice =
-      leverage > 1
-        ? direction === 'LONG'
-          ? numEntry * (1 - 1 / leverage)
-          : numEntry * (1 + 1 / leverage)
-        : null;
 
-    const warning =
-      numBalance > 0 && requiredMargin > numBalance
-        ? `Необхідна маржа ($${requiredMargin.toFixed(2)}) перевищує баланс при плечі ${leverage}x.`
-        : null;
+    const quantity = numEntry > 0 && notionalValue > 0 ? notionalValue / numEntry : 0;
+
+    let slPrice: number | null = null;
+    let tpPrice: number | null = null;
+    let liqPrice: number | null = null;
+
+    if (numEntry > 0) {
+      if (slMovePct > 0) {
+        if (direction === 'LONG') {
+          const rawSl = numEntry * (1 - slMovePct / 100);
+          slPrice = rawSl > 0 ? rawSl : null;
+          tpPrice = numEntry * (1 + tpMovePct / 100);
+        } else {
+          slPrice = numEntry * (1 + slMovePct / 100);
+          const rawTp = numEntry * (1 - tpMovePct / 100);
+          tpPrice = rawTp > 0 ? rawTp : null;
+        }
+      }
+      if (leverage > 1) {
+        liqPrice =
+          direction === 'LONG'
+            ? numEntry * (1 - 1 / leverage)
+            : numEntry * (1 + 1 / leverage);
+      }
+    }
+
+    let warning: string | null = null;
+    if (numBalance > 0 && numMargin > numBalance) {
+      warning = 'Вказана маржа перевищує поточний баланс рахунку.';
+    } else if (numMargin > 0 && riskAmount > numMargin) {
+      warning =
+        'Сума ризику більша за виділену маржу — при ізольованій маржі позицію ліквідує раніше, ніж спрацює Stop Loss.';
+    } else if (numMargin > 0 && riskAmount > 0 && estimatedFees >= riskAmount) {
+      warning = 'Комісія перевищує суму ризику. Збільште ризик або зменшіть плече/маржу.';
+    }
 
     return {
-      valid: true,
-      error,
+      valid: numMargin > 0 && riskAmount > 0 && notionalValue > 0,
       warning,
-      margin: requiredMargin,
+      margin: numMargin,
       notionalValue,
       quantity,
       riskAmount,
-      effectiveRiskBalancePct: numRiskPct,
+      effectiveRiskBalancePct,
       slMovePct,
       tpMovePct,
-      slPrice: numManualSL,
-      tpPrice: numManualTP > 0 ? numManualTP : null,
+      slPrice,
+      tpPrice,
       liqPrice,
       potentialProfit,
-      plannedRR,
+      plannedRR: numRR,
       roePct,
       roiBalancePct,
       estimatedFees,
     };
-  }, [
-    calcMode,
-    numBalance,
-    numMargin,
-    leverage,
-    riskBasis,
-    numRiskPct,
-    numRR,
-    numEntry,
-    numManualSL,
-    numManualTP,
-    numFeePct,
-    direction,
-  ]);
+  }, [numBalance, numMargin, leverage, riskBasis, numRiskPct, numRR, numEntry, numFeePct, direction]);
 
   const baseTicker = symbol.includes('/') ? symbol.split('/')[0].trim() : symbol.trim() || 'UNIT';
+  const marginPctOfBalance = numBalance > 0 ? (numMargin / numBalance) * 100 : 0;
 
   const handleCopy = async (field: 'qty' | 'sl' | 'tp' | 'notional', text: string) => {
     try {
@@ -385,15 +224,14 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
     });
   };
 
-  // Visual R:R ratio bar proportions
-  const rrRatio = calc.plannedRR && calc.plannedRR > 0 ? calc.plannedRR : 0;
+  const rrRatio = calc.plannedRR > 0 ? calc.plannedRR : 0;
   const slBarPct = rrRatio > 0 ? Math.max(12, Math.min(50, (1 / (1 + rrRatio)) * 100)) : 35;
   const tpBarPct = 100 - slBarPct;
 
   return (
     <div className="space-y-6">
-      {/* Header + Mode Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
             <span className="w-10 h-10 rounded-2xl bg-[#c49bff]/15 border border-[#c49bff]/30 flex items-center justify-center text-[#c49bff]">
@@ -402,54 +240,27 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             <span>Калькулятор позиції</span>
           </h1>
           <p className="text-sm text-purple-200/50 mt-1">
-            Розрахунок об’єму, рівнів Stop Loss / Take Profit та прибутковості за маржею, плечем (1–40x) і R:R.
+            Вкажіть маржу, плече (1–40x), ризик у % та цільовий R:R — і отримайте готовий план угоди.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {activeAccount && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-purple-200/80">
-              <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: activeAccount.color || '#c49bff' }}
-              />
-              <span className="font-semibold text-white">{activeAccount.name}</span>
-            </div>
-          )}
-
-          {/* Mode Toggle */}
-          <div className="inline-flex items-center p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
-            <button
-              type="button"
-              onClick={() => setCalcMode('margin_rr')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                calcMode === 'margin_rr'
-                  ? 'bg-[#c49bff] text-[#110820] shadow-sm'
-                  : 'text-purple-200/65 hover:text-white'
-              }`}
-            >
-              Від маржі та R:R
-            </button>
-            <button
-              type="button"
-              onClick={() => setCalcMode('from_sl')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                calcMode === 'from_sl'
-                  ? 'bg-[#c49bff] text-[#110820] shadow-sm'
-                  : 'text-purple-200/65 hover:text-white'
-              }`}
-            >
-              Від Stop Loss
-            </button>
+        {activeAccount && (
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-purple-200/80 self-start sm:self-auto">
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: activeAccount.color || '#c49bff' }}
+            />
+            <span className="text-purple-200/55">Акаунт:</span>
+            <span className="font-semibold text-white">{activeAccount.name}</span>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Main 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Inputs Panel */}
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Inputs */}
         <div className="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
-          {/* Row 1: Direction, Symbol, Market */}
+          {/* 1. Direction, Pair, Market */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5">
               <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Напрямок</label>
@@ -482,7 +293,25 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
 
             <div className="sm:col-span-4">
-              <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Торгова пара</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-purple-200/70">Пара</label>
+                <div className="flex items-center gap-1">
+                  {QUICK_SYMBOLS.map((sym) => (
+                    <button
+                      key={sym}
+                      type="button"
+                      onClick={() => setSymbol(sym)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono transition-colors cursor-pointer ${
+                        symbol === sym
+                          ? 'bg-[#c49bff]/25 text-[#c49bff]'
+                          : 'text-purple-200/50 hover:text-white'
+                      }`}
+                    >
+                      {sym.split('/')[0]}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <input
                 type="text"
                 value={symbol}
@@ -514,17 +343,20 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
           </div>
 
-          {/* Row 2: Balance & Margin */}
+          {/* 2. Balance & Margin */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Balance */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-purple-200/70">Баланс рахунку ($)</label>
+            <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-purple-200/80 flex items-center gap-1.5">
+                  <Wallet className="w-3.5 h-3.5 text-purple-200/60" />
+                  <span>Баланс ($)</span>
+                </label>
                 {currentBalance > 0 && (
                   <button
                     type="button"
                     onClick={handleSyncBalance}
                     className="inline-flex items-center gap-1 text-[11px] text-[#c49bff] hover:text-white transition-colors cursor-pointer"
+                    title="Синхронізувати з поточним балансом"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>${currentBalance.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>
@@ -546,37 +378,42 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm text-white font-mono font-semibold"
                 />
               </div>
+              <p className="text-[11px] text-purple-200/45">
+                Використовується для розрахунку ризику % від депозиту.
+              </p>
             </div>
 
-            {/* Margin Input (active in margin_rr mode) */}
-            {calcMode === 'margin_rr' ? (
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-medium text-purple-200/70">Маржа в угоду ($)</label>
-                  {numBalance > 0 && (
-                    <span className="text-[11px] font-mono text-purple-200/50">
-                      {((numMargin / numBalance) * 100).toFixed(1)}% балансу
-                    </span>
-                  )}
-                </div>
-                <div className="relative">
-                  <DollarSign className="w-4 h-4 text-[#c49bff] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={marginInput}
-                    onChange={(e) => {
-                      setMarginTouched(true);
-                      setMarginInput(e.target.value);
-                    }}
-                    placeholder="500"
-                    className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm text-white font-mono font-bold border-[#c49bff]/35"
-                  />
-                </div>
-                {/* Quick % of Balance Pills for Margin */}
-                <div className="flex flex-wrap items-center gap-1 mt-2">
-                  {MARGIN_BALANCE_PCTS.map((pct) => (
+            <div className="p-4 rounded-2xl bg-[#c49bff]/[0.05] border border-[#c49bff]/25 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-white flex items-center gap-1.5">
+                  <DollarSign className="w-3.5 h-3.5 text-[#c49bff]" />
+                  <span>Маржа в угоду ($)</span>
+                </label>
+                {numBalance > 0 && (
+                  <span className="text-[11px] font-mono text-[#c49bff]">
+                    {marginPctOfBalance.toFixed(1)}% депо
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <DollarSign className="w-4 h-4 text-[#c49bff] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={marginInput}
+                  onChange={(e) => {
+                    setMarginTouched(true);
+                    setMarginInput(e.target.value);
+                  }}
+                  placeholder="500"
+                  className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm text-white font-mono font-bold"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {MARGIN_BALANCE_PCTS.map((pct) => {
+                  const isActive = numBalance > 0 && Math.abs(marginPctOfBalance - pct) < 0.1;
+                  return (
                     <button
                       key={pct}
                       type="button"
@@ -584,49 +421,42 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                         setMarginTouched(true);
                         setMarginInput(((numBalance * pct) / 100).toFixed(2));
                       }}
-                      className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-white/[0.04] text-purple-200/65 hover:text-white hover:bg-[#c49bff]/20 border border-white/[0.06] transition-colors cursor-pointer"
+                      className={`flex-1 py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#c49bff] text-[#110820]'
+                          : 'bg-white/[0.05] text-purple-200/70 hover:text-white border border-white/[0.06]'
+                      }`}
                     >
                       {pct}%
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            ) : (
-              <div>
-                <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                  Комісія біржі (%)
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={feePercent}
-                    onChange={(e) => setFeePercent(e.target.value)}
-                    placeholder="0.05"
-                    className="glass-input w-full rounded-xl pl-3 pr-8 py-2.5 text-sm text-white font-mono"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-purple-200/50 font-mono">%</span>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
 
-          {/* Row 3: Leverage Slider 1x - 40x */}
+          {/* 3. Leverage Slider 1x - 40x */}
           <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-purple-200/80 flex items-center gap-1.5">
-                <Gauge className="w-3.5 h-3.5 text-[#c49bff]" />
-                <span>Кредитне плече (1x – 40x)</span>
-              </label>
-              <div className="flex items-center gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Gauge className="w-4 h-4 text-[#c49bff]" />
+                <span className="text-xs font-medium text-purple-200/85">Плече</span>
+                <span className="text-[11px] font-mono text-purple-200/45">
+                  → Позиція{' '}
+                  <strong className="text-white">
+                    ${calc.notionalValue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                  </strong>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
                 <input
                   type="number"
                   min={1}
                   max={40}
                   value={leverage}
                   onChange={(e) => handleLeverageChange(Number(e.target.value) || 1)}
-                  className="glass-input w-16 rounded-lg px-2 py-1 text-xs text-center font-mono font-bold text-[#c49bff]"
+                  className="glass-input w-14 rounded-lg px-2 py-1 text-xs text-center font-mono font-bold text-[#c49bff]"
                 />
                 <span className="text-xs font-mono font-bold text-purple-200/60">x</span>
               </div>
@@ -642,13 +472,13 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[#c49bff] bg-white/[0.1]"
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="grid grid-cols-7 gap-1.5">
               {LEVERAGE_PRESETS.map((lev) => (
                 <button
                   key={lev}
                   type="button"
                   onClick={() => setLeverage(lev)}
-                  className={`flex-1 min-w-[40px] py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                  className={`py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer ${
                     leverage === lev
                       ? 'bg-[#c49bff] text-[#110820] shadow-sm'
                       : 'bg-white/[0.04] text-purple-200/65 hover:text-white border border-white/[0.06]'
@@ -660,42 +490,40 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
           </div>
 
-          {/* Row 4: Risk % & Target R:R */}
+          {/* 4. Risk % & Target R:R */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Risk % Box */}
+            {/* Risk % */}
             <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-medium text-purple-200/80 flex items-center gap-1.5">
+                <label className="text-xs font-medium text-purple-200/85 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />
                   <span>Ризик (%)</span>
                 </label>
 
-                {calcMode === 'margin_rr' && (
-                  <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.07]">
-                    <button
-                      type="button"
-                      onClick={() => setRiskBasis('balance')}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
-                        riskBasis === 'balance'
-                          ? 'bg-[#c49bff] text-[#110820]'
-                          : 'text-purple-200/60 hover:text-white'
-                      }`}
-                    >
-                      Балансу
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRiskBasis('margin')}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
-                        riskBasis === 'margin'
-                          ? 'bg-[#c49bff] text-[#110820]'
-                          : 'text-purple-200/60 hover:text-white'
-                      }`}
-                    >
-                      Маржі
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.07]">
+                  <button
+                    type="button"
+                    onClick={() => setRiskBasis('balance')}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                      riskBasis === 'balance'
+                        ? 'bg-[#c49bff] text-[#110820]'
+                        : 'text-purple-200/60 hover:text-white'
+                    }`}
+                  >
+                    Балансу
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRiskBasis('margin')}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                      riskBasis === 'margin'
+                        ? 'bg-[#c49bff] text-[#110820]'
+                        : 'text-purple-200/60 hover:text-white'
+                    }`}
+                  >
+                    Маржі
+                  </button>
+                </div>
               </div>
 
               <div className="relative">
@@ -706,23 +534,23 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   value={riskPercent}
                   onChange={(e) => setRiskPercent(e.target.value)}
                   placeholder="1"
-                  className="glass-input w-full rounded-xl pl-3 pr-16 py-2.5 text-sm font-mono font-bold text-rose-300"
+                  className="glass-input w-full rounded-xl pl-3 pr-20 py-2.5 text-sm font-mono font-bold text-rose-300"
                 />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-xs font-mono">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-xs font-mono">
                   <Percent className="w-3 h-3 text-purple-200/45" />
-                  <span className="text-purple-200/50">
-                    (${calc.riskAmount.toFixed(0)})
+                  <span className="text-rose-400 font-semibold">
+                    -${calc.riskAmount.toFixed(0)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="grid grid-cols-6 gap-1">
                 {RISK_PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setRiskPercent(String(preset))}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                    className={`py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer ${
                       parseFloat(riskPercent) === preset
                         ? 'bg-rose-500/25 text-rose-300 border border-rose-500/40'
                         : 'bg-white/[0.04] text-purple-200/60 hover:text-white border border-white/[0.06]'
@@ -734,89 +562,57 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               </div>
             </div>
 
-            {/* Target R:R Box (margin_rr mode) or SL/TP (from_sl mode) */}
-            {calcMode === 'margin_rr' ? (
-              <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-purple-200/80 flex items-center gap-1.5">
-                    <Scale className="w-3.5 h-3.5 text-[#c49bff]" />
-                    <span>Цільовий R:R</span>
-                  </label>
-                  <span className="text-[11px] font-mono text-emerald-400 font-semibold">
-                    +${calc.potentialProfit.toFixed(2)}
-                  </span>
-                </div>
-
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-purple-200/50 font-bold">
-                    1 :
-                  </span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    value={targetRR}
-                    onChange={(e) => setTargetRR(e.target.value)}
-                    placeholder="3"
-                    className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm font-mono font-bold text-[#c49bff]"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1">
-                  {RR_PRESETS.map((rr) => (
-                    <button
-                      key={rr}
-                      type="button"
-                      onClick={() => setTargetRR(String(rr))}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
-                        parseFloat(targetRR) === rr
-                          ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40'
-                          : 'bg-white/[0.04] text-purple-200/60 hover:text-white border border-white/[0.06]'
-                      }`}
-                    >
-                      1:{rr}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
-                <label className="text-xs font-medium text-purple-200/80 flex items-center gap-1.5">
-                  <Crosshair className="w-3.5 h-3.5 text-[#c49bff]" />
-                  <span>Рівні Stop Loss / Take Profit</span>
+            {/* Target R:R */}
+            <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-purple-200/85 flex items-center gap-1.5">
+                  <Scale className="w-3.5 h-3.5 text-[#c49bff]" />
+                  <span>Цільовий R:R</span>
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={manualStopLoss}
-                    onChange={(e) => setManualStopLoss(e.target.value)}
-                    placeholder={direction === 'LONG' ? 'SL (напр. 63500)' : 'SL (напр. 66500)'}
-                    className="glass-input w-full rounded-xl px-2.5 py-2 text-xs text-rose-300 font-mono"
-                  />
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={manualTakeProfit}
-                    onChange={(e) => setManualTakeProfit(e.target.value)}
-                    placeholder={direction === 'LONG' ? 'TP (опц.)' : 'TP (опц.)'}
-                    className="glass-input w-full rounded-xl px-2.5 py-2 text-xs text-emerald-300 font-mono"
-                  />
-                </div>
-                <p className="text-[10px] text-purple-200/45">
-                  Вкажіть ціну входу нижче, щоб отримати точний розмір позиції.
-                </p>
+                <span className="text-xs font-mono text-emerald-400 font-semibold">
+                  +${calc.potentialProfit.toFixed(2)}
+                </span>
               </div>
-            )}
+
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-purple-200/50 font-bold">
+                  1 :
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  value={targetRR}
+                  onChange={(e) => setTargetRR(e.target.value)}
+                  placeholder="3"
+                  className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm font-mono font-bold text-[#c49bff]"
+                />
+              </div>
+
+              <div className="grid grid-cols-6 gap-1">
+                {RR_PRESETS.map((rr) => (
+                  <button
+                    key={rr}
+                    type="button"
+                    onClick={() => setTargetRR(String(rr))}
+                    className={`py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer ${
+                      parseFloat(targetRR) === rr
+                        ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40'
+                        : 'bg-white/[0.04] text-purple-200/60 hover:text-white border border-white/[0.06]'
+                    }`}
+                  >
+                    1:{rr}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {/* Row 5: Entry Price & Fee % */}
+          {/* 5. Entry Price & Fee % */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div className={calcMode === 'margin_rr' ? 'sm:col-span-8' : 'sm:col-span-12'}>
+            <div className="sm:col-span-7">
               <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                Ціна входу {calcMode === 'from_sl' ? '*' : '(для розрахунку точних SL / TP цін)'}
+                Ціна входу <span className="text-purple-200/40">(опціонально — для точних SL/TP цін)</span>
               </label>
               <input
                 type="number"
@@ -829,34 +625,41 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               />
             </div>
 
-            {calcMode === 'margin_rr' && (
-              <div className="sm:col-span-4">
-                <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                  Комісія (%)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={feePercent}
-                  onChange={(e) => setFeePercent(e.target.value)}
-                  placeholder="0.05"
-                  className="glass-input w-full rounded-xl px-3 py-2.5 text-sm text-white font-mono"
-                />
+            <div className="sm:col-span-5">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-purple-200/70">Комісія (%)</label>
+                <div className="flex items-center gap-1">
+                  {FEE_PRESETS.map((fp) => (
+                    <button
+                      key={fp.value}
+                      type="button"
+                      onClick={() => setFeePercent(fp.value)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono transition-colors cursor-pointer ${
+                        feePercent === fp.value
+                          ? 'bg-[#c49bff]/25 text-[#c49bff]'
+                          : 'text-purple-200/50 hover:text-white'
+                      }`}
+                    >
+                      {fp.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
-
-          {calc.error && (
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{calc.error}</span>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={feePercent}
+                onChange={(e) => setFeePercent(e.target.value)}
+                placeholder="0.05"
+                className="glass-input w-full rounded-xl px-3 py-2.5 text-sm text-white font-mono"
+              />
             </div>
-          )}
+          </div>
         </div>
 
         {/* Right: Results Card */}
-        <div className="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5 lg:sticky lg:top-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-purple-200/50">
@@ -874,10 +677,10 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               )}
             </div>
 
-            {/* Hero Card: Position Size ($) & Quantity */}
+            {/* Hero Card */}
             <div className="p-4 rounded-2xl bg-[#c49bff]/10 border border-[#c49bff]/30 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-purple-100/75">Об’єм позиції (з плечем {leverage}x)</span>
+                <span className="text-xs text-purple-100/75">Об’єм позиції</span>
                 {calc.valid && (
                   <button
                     type="button"
@@ -915,21 +718,21 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-purple-200/60 pt-1 border-t border-white/[0.08] font-mono">
+              <div className="flex items-center justify-between text-[11px] text-purple-200/60 pt-1.5 border-t border-white/[0.08] font-mono">
                 <span>Маржа: ${calc.margin.toFixed(2)}</span>
                 <span>Комісія (~): ${calc.estimatedFees.toFixed(2)}</span>
               </div>
             </div>
 
-            {/* Visual Risk vs Reward Bar */}
-            {calc.valid && calc.plannedRR !== null && calc.plannedRR > 0 && (
+            {/* Visual R:R Bar */}
+            {calc.valid && calc.plannedRR > 0 && (
               <div className="p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span className="text-rose-400 font-semibold">
-                    Ризик -${calc.riskAmount.toFixed(2)} ({calc.slMovePct.toFixed(2)}%)
+                    -${calc.riskAmount.toFixed(2)} ({calc.slMovePct.toFixed(2)}%)
                   </span>
                   <span className="text-emerald-400 font-semibold">
-                    Ціль +${calc.potentialProfit.toFixed(2)} ({calc.tpMovePct.toFixed(2)}%)
+                    +${calc.potentialProfit.toFixed(2)} ({calc.tpMovePct.toFixed(2)}%)
                   </span>
                 </div>
                 <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-white/[0.06]">
@@ -952,7 +755,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               </div>
             )}
 
-            {/* SL / TP / Liq Price Cards */}
+            {/* SL & TP Cards */}
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3.5 rounded-2xl bg-rose-500/[0.06] border border-rose-500/20">
                 <div className="flex items-center justify-between">
