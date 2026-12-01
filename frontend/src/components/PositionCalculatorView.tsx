@@ -235,6 +235,39 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
     }
   };
 
+  const buildTradePlanClipboardText = () => {
+    const normalized = symbol.trim() ? normalizeSymbolPair(symbol.trim(), 'USDT') : 'BTC/USDT';
+    const pairLabel = isValidPair(normalized) ? normalized : symbol.trim().toUpperCase() || 'PAIR';
+    const lines: string[] = [`${pairLabel} • ${direction} (${leverage}x)`];
+
+    if (numEntry > 0) {
+      lines.push(`Entry: $${formatPrice(numEntry)}`);
+    }
+
+    const tpPart = calc.tpPrice
+      ? `$${formatPrice(calc.tpPrice)} (+${calc.tpMovePct.toFixed(2)}% | +$${calc.potentialProfit.toFixed(2)})`
+      : `+${calc.tpMovePct.toFixed(2)}% (+$${calc.potentialProfit.toFixed(2)})`;
+    const slPart = calc.slPrice
+      ? `$${formatPrice(calc.slPrice)} (-${calc.slMovePct.toFixed(2)}% | -$${calc.riskAmount.toFixed(2)})`
+      : `-${calc.slMovePct.toFixed(2)}% (-$${calc.riskAmount.toFixed(2)})`;
+
+    lines.push(`TP: ${tpPart}`);
+    lines.push(`SL: ${slPart}`);
+    lines.push(`R:R: 1 : ${calc.plannedRR}`);
+
+    const qtySuffix = calc.quantity > 0 ? ` (${formatQty(calc.quantity)} ${baseTicker})` : '';
+    lines.push(`Маржа: $${calc.margin.toFixed(2)} | Об'єм: $${calc.notionalValue.toFixed(2)}${qtySuffix}`);
+    lines.push(
+      `Ризик: ${numRiskPct}% (-$${calc.riskAmount.toFixed(2)}) | ROE: +${calc.roePct.toFixed(1)}%`
+    );
+
+    if (calc.liqPrice) {
+      lines.push(`Ліквідація (~): $${formatPrice(calc.liqPrice)}`);
+    }
+
+    return lines.join('\n');
+  };
+
   const handleOpenTrade = () => {
     const normalized = symbol.trim() ? normalizeSymbolPair(symbol.trim(), 'USDT') : 'BTC/USDT';
     onCreateTradeFromCalc({
@@ -747,20 +780,16 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 {calc.valid && (
                   <button
                     type="button"
-                    onClick={() =>
-                      handleCopy(
-                        calc.quantity > 0 ? 'qty' : 'notional',
-                        calc.quantity > 0 ? formatQty(calc.quantity) : calc.notionalValue.toFixed(2)
-                      )
-                    }
+                    onClick={() => handleCopy('notional', buildTradePlanClipboardText())}
                     className="inline-flex items-center gap-1 text-[11px] text-[#c49bff] hover:text-white transition-colors cursor-pointer"
+                    title="Скопіювати повний план угоди (Entry, TP, SL, R:R, Маржа, Об'єм)"
                   >
-                    {copiedField === 'qty' || copiedField === 'notional' ? (
+                    {copiedField === 'notional' ? (
                       <Check className="w-3.5 h-3.5" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
-                    <span>{copiedField === 'qty' || copiedField === 'notional' ? 'Скопійовано' : 'Копіювати'}</span>
+                    <span>{copiedField === 'notional' ? 'Скопійовано' : 'Копіювати'}</span>
                   </button>
                 )}
               </div>
