@@ -583,21 +583,23 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               </div>
 
               {/* Quantity, Entry Price, Exit Price */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-medium text-purple-200/70">Об'єм позиції *</label>
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                    <label className="text-xs font-medium text-purple-200/70 whitespace-nowrap">
+                      Об'єм *
+                    </label>
                     <button
                       type="button"
                       onClick={() => setShowSizeCalc((v) => !v)}
-                      className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 h-5 text-[10px] px-2 rounded-full border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         showSizeCalc
                           ? 'bg-[#c49bff]/20 text-[#c49bff] border-[#c49bff]/40'
                           : 'bg-white/[0.04] text-purple-200/65 hover:text-[#c49bff] border-white/[0.08]'
                       }`}
                       title="Розрахувати об'єм за ризиком"
                     >
-                      <Calculator className="w-2.5 h-2.5" />
+                      <Calculator className="w-2.5 h-2.5 shrink-0" />
                       <span>По ризику</span>
                     </button>
                   </div>
