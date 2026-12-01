@@ -496,10 +496,12 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
 
             <div className="p-4 rounded-2xl bg-[#c49bff]/[0.05] border border-[#c49bff]/25 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-white">Маржа в угоду ($)</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-white whitespace-nowrap shrink-0">
+                  Маржа ($)
+                </label>
                 {numBalance > 0 && (
-                  <span className="text-[11px] font-mono text-[#c49bff]">
+                  <span className="text-[11px] font-mono text-[#c49bff] whitespace-nowrap shrink-0">
                     {marginPctOfBalance.toFixed(1)}% депо
                   </span>
                 )}
@@ -516,7 +518,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 placeholder="500"
                 className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-white font-mono font-bold"
               />
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="grid grid-cols-5 gap-1.5">
                 {MARGIN_BALANCE_PCTS.map((pct) => {
                   const isActive = numBalance > 0 && Math.abs(marginPctOfBalance - pct) < 0.1;
                   return (
@@ -527,7 +529,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                         setMarginTouched(true);
                         setMarginInput(((numBalance * pct) / 100).toFixed(2));
                       }}
-                      className={`flex-1 py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer ${
+                      className={`py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer focus:outline-none ${
                         isActive
                           ? 'bg-[#c49bff] text-[#110820]'
                           : 'bg-white/[0.05] text-purple-200/70 hover:text-white border border-white/[0.06]'
