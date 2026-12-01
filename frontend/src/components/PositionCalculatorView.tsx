@@ -456,21 +456,18 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   </button>
                 )}
               </div>
-              <div className="relative">
-                <DollarSign className="w-4 h-4 text-purple-200/40 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={balanceInput}
-                  onChange={(e) => {
-                    setBalanceTouched(true);
-                    setBalanceInput(e.target.value);
-                  }}
-                  placeholder="10000"
-                  className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm text-white font-mono font-semibold"
-                />
-              </div>
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={balanceInput}
+                onChange={(e) => {
+                  setBalanceTouched(true);
+                  setBalanceInput(e.target.value);
+                }}
+                placeholder="10000"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-white font-mono font-semibold"
+              />
               <p className="text-[11px] text-purple-200/45">
                 Використовується для розрахунку ризику % від депозиту.
               </p>
@@ -488,21 +485,18 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   </span>
                 )}
               </div>
-              <div className="relative">
-                <DollarSign className="w-4 h-4 text-[#c49bff] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={marginInput}
-                  onChange={(e) => {
-                    setMarginTouched(true);
-                    setMarginInput(e.target.value);
-                  }}
-                  placeholder="500"
-                  className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm text-white font-mono font-bold"
-                />
-              </div>
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={marginInput}
+                onChange={(e) => {
+                  setMarginTouched(true);
+                  setMarginInput(e.target.value);
+                }}
+                placeholder="500"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-white font-mono font-bold"
+              />
               <div className="flex flex-wrap items-center gap-1">
                 {MARGIN_BALANCE_PCTS.map((pct) => {
                   const isActive = numBalance > 0 && Math.abs(marginPctOfBalance - pct) < 0.1;
@@ -588,12 +582,12 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             {/* Risk % */}
             <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-medium text-purple-200/85 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />
+                <label className="text-xs font-medium text-purple-200/85 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   <span>Ризик (%)</span>
                 </label>
 
-                <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.07]">
+                <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.07] shrink-0">
                   <button
                     type="button"
                     onClick={() => setRiskBasis('balance')}
@@ -627,7 +621,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   value={riskPercent}
                   onChange={(e) => setRiskPercent(e.target.value)}
                   placeholder="1"
-                  className="glass-input w-full rounded-xl pl-3 pr-20 py-2.5 text-sm font-mono font-bold text-rose-300"
+                  className="glass-input w-full rounded-xl px-3.5 pr-20 py-2.5 text-sm font-mono font-bold text-rose-300"
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-xs font-mono">
                   <Percent className="w-3 h-3 text-purple-200/45" />
@@ -667,20 +661,15 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 </span>
               </div>
 
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-purple-200/50 font-bold">
-                  1 :
-                </span>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  value={targetRR}
-                  onChange={(e) => setTargetRR(e.target.value)}
-                  placeholder="3"
-                  className="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-sm font-mono font-bold text-[#c49bff]"
-                />
-              </div>
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                value={targetRR}
+                onChange={(e) => setTargetRR(e.target.value)}
+                placeholder="3"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-[#c49bff]"
+              />
 
               <div className="grid grid-cols-3 gap-2">
                 {RR_PRESETS.map((rr) => (
