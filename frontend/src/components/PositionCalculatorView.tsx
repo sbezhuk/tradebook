@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { DirectionType, MarketType, TradingAccount } from '../types';
 import { GlassSelect } from './GlassSelect';
-import { normalizeSymbolPair, isValidPair } from '../utils/symbol';
+import {
+  normalizeSymbolPair,
+  changeSymbolQuote,
+  isValidPair,
+  detectQuoteCurrency,
+} from '../utils/symbol';
 import {
   Calculator,
   Copy,
@@ -10,8 +15,6 @@ import {
   ArrowRight,
   AlertTriangle,
   ShieldCheck,
-  TrendingUp,
-  TrendingDown,
   Percent,
   DollarSign,
   Scale,
@@ -38,7 +41,14 @@ interface PositionCalculatorViewProps {
 
 type RiskBasis = 'balance' | 'margin';
 
-const QUICK_SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
+const QUICK_SYMBOLS: Record<MarketType, string[]> = {
+  CRYPTO: ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BTC/USDC'],
+  FOREX: ['EUR/USD', 'GBP/USD', 'USD/JPY'],
+  STOCKS: ['NVDA/USDT', 'NVDA/USDT (IO)', 'AAPL/USDT', 'TSLA/USDT'],
+  FUTURES: ['NQ/USD', 'ES/USD'],
+  COMMODITIES: ['XAU/USD', 'WTI/USD'],
+  OTHER: [],
+};
 const MARGIN_BALANCE_PCTS = [5, 10, 25, 50, 100];
 const LEVERAGE_PRESETS = [1, 5, 10, 15, 20, 30, 40];
 const RISK_PRESETS = [0.5, 1, 1.5, 2, 3, 5];
@@ -200,6 +210,20 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
 
   const baseTicker = symbol.includes('/') ? symbol.split('/')[0].trim() : symbol.trim() || 'UNIT';
   const marginPctOfBalance = numBalance > 0 ? (numMargin / numBalance) * 100 : 0;
+  const activeQuote = detectQuoteCurrency(symbol);
+
+  const handleQuoteClick = (quote: 'USDT' | 'USDC') => {
+    if (!symbol.trim()) {
+      setSymbol(`BTC/${quote}`);
+      return;
+    }
+    const currentQuote = detectQuoteCurrency(symbol);
+    if (currentQuote) {
+      setSymbol(changeSymbolQuote(symbol, quote));
+    } else {
+      setSymbol(normalizeSymbolPair(symbol, quote));
+    }
+  };
 
   const handleCopy = async (field: 'qty' | 'sl' | 'tp' | 'notional', text: string) => {
     try {
@@ -260,73 +284,9 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Inputs */}
         <div className="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
-          {/* 1. Direction, Pair, Market */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div className="sm:col-span-5">
-              <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Напрямок</label>
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => setDirection('LONG')}
-                  className={`py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    direction === 'LONG'
-                      ? 'bg-[#c49bff] text-[#110820] shadow-sm'
-                      : 'text-purple-200/60 hover:text-white'
-                  }`}
-                >
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>LONG</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDirection('SHORT')}
-                  className={`py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    direction === 'SHORT'
-                      ? 'bg-rose-500 text-white shadow-sm'
-                      : 'text-purple-200/60 hover:text-white'
-                  }`}
-                >
-                  <TrendingDown className="w-3.5 h-3.5" />
-                  <span>SHORT</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="sm:col-span-4">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-purple-200/70">Пара</label>
-                <div className="flex items-center gap-1">
-                  {QUICK_SYMBOLS.map((sym) => (
-                    <button
-                      key={sym}
-                      type="button"
-                      onClick={() => setSymbol(sym)}
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono transition-colors cursor-pointer ${
-                        symbol === sym
-                          ? 'bg-[#c49bff]/25 text-[#c49bff]'
-                          : 'text-purple-200/50 hover:text-white'
-                      }`}
-                    >
-                      {sym.split('/')[0]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <input
-                type="text"
-                value={symbol}
-                onChange={(e) => setSymbol(e.target.value)}
-                onBlur={() => {
-                  if (symbol.trim()) {
-                    setSymbol(normalizeSymbolPair(symbol.trim(), 'USDT'));
-                  }
-                }}
-                placeholder="BTC/USDT"
-                className="glass-input w-full rounded-xl px-3 py-2 text-sm text-white uppercase font-mono font-bold"
-              />
-            </div>
-
-            <div className="sm:col-span-3">
+          {/* 1. Market & Direction */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Ринок</label>
               <GlassSelect
                 variant="field"
@@ -338,8 +298,108 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   { value: 'STOCKS', label: 'Stocks' },
                   { value: 'FUTURES', label: 'Futures' },
                   { value: 'COMMODITIES', label: 'Commodities' },
+                  { value: 'OTHER', label: 'Інше' },
                 ]}
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Сторона</label>
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setDirection('LONG')}
+                  className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer focus:outline-none ${
+                    direction === 'LONG'
+                      ? 'bg-[#c49bff] text-[#110820]'
+                      : 'text-purple-200/55 hover:text-white'
+                  }`}
+                >
+                  LONG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDirection('SHORT')}
+                  className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer focus:outline-none ${
+                    direction === 'SHORT'
+                      ? 'bg-rose-500 text-white'
+                      : 'text-purple-200/55 hover:text-white'
+                  }`}
+                >
+                  SHORT
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 1b. Symbol + Quick Suggestions (same as TradeModal) */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-1.5">
+                <label className="text-xs font-medium text-purple-200/70">Торгова пара</label>
+                {isValidPair(symbol) && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded-full font-mono">
+                    <Check className="w-2.5 h-2.5" /> пара
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {QUICK_SYMBOLS[market]?.map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    onClick={() => setSymbol(sym)}
+                    className={`inline-flex items-center justify-center h-5 text-[10px] px-2 rounded-full border transition-colors leading-none cursor-pointer ${
+                      symbol === sym
+                        ? 'bg-[#c49bff]/20 text-[#c49bff] border-[#c49bff]/40'
+                        : 'bg-white/[0.04] hover:bg-[#c49bff]/20 text-purple-200/65 hover:text-[#c49bff] border-white/[0.06]'
+                    }`}
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+                onBlur={() => {
+                  if (symbol.trim()) {
+                    setSymbol(normalizeSymbolPair(symbol.trim(), 'USDT'));
+                  }
+                }}
+                placeholder="Напр. BTC/USDT, BTC/USDC, NVDA/USDT (IO)"
+                className="glass-input w-full rounded-xl pl-3.5 pr-28 py-2.5 text-sm text-white placeholder-purple-200/35 uppercase font-mono font-bold"
+              />
+              <div className="absolute right-1.5 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleQuoteClick('USDT')}
+                  title="Котирування в /USDT"
+                  className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                    activeQuote === 'USDT'
+                      ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
+                      : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
+                  }`}
+                >
+                  /USDT
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuoteClick('USDC')}
+                  title="Котирування в /USDC"
+                  className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                    activeQuote === 'USDC'
+                      ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
+                      : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
+                  }`}
+                >
+                  /USDC
+                </button>
+              </div>
             </div>
           </div>
 
@@ -544,16 +604,16 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-6 gap-1">
+              <div className="grid grid-cols-3 gap-2">
                 {RISK_PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setRiskPercent(String(preset))}
-                    className={`py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                       parseFloat(riskPercent) === preset
                         ? 'bg-rose-500/25 text-rose-300 border border-rose-500/40'
-                        : 'bg-white/[0.04] text-purple-200/60 hover:text-white border border-white/[0.06]'
+                        : 'bg-white/[0.04] text-purple-200/65 hover:text-white border border-white/[0.06]'
                     }`}
                   >
                     {preset}%
@@ -589,16 +649,16 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-6 gap-1">
+              <div className="grid grid-cols-3 gap-2">
                 {RR_PRESETS.map((rr) => (
                   <button
                     key={rr}
                     type="button"
                     onClick={() => setTargetRR(String(rr))}
-                    className={`py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                       parseFloat(targetRR) === rr
                         ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40'
-                        : 'bg-white/[0.04] text-purple-200/60 hover:text-white border border-white/[0.06]'
+                        : 'bg-white/[0.04] text-purple-200/65 hover:text-white border border-white/[0.06]'
                     }`}
                   >
                     1:{rr}
@@ -609,11 +669,14 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
           </div>
 
           {/* 5. Entry Price & Fee % */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div className="sm:col-span-7">
-              <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                Ціна входу <span className="text-purple-200/40">(опціонально — для точних SL/TP цін)</span>
-              </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-purple-200/70">
+                  Ціна входу <span className="text-purple-200/40">(опц.)</span>
+                </label>
+                <span className="text-[11px] text-purple-200/40">для точних SL/TP</span>
+              </div>
               <input
                 type="number"
                 step="any"
@@ -625,7 +688,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               />
             </div>
 
-            <div className="sm:col-span-5">
+            <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-medium text-purple-200/70">Комісія (%)</label>
                 <div className="flex items-center gap-1">
