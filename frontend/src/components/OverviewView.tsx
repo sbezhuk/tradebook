@@ -1,9 +1,9 @@
 import React from 'react';
-import type { Trade, AnalyticsData } from '../types';
+import type { Trade, AnalyticsData, BalancePoint } from '../types';
 import { OverallCapitalStrip } from './OverallCapitalStrip';
 import { formatDisplayDateTime } from '../utils/date';
 import { ArrowUpRight, ArrowDownRight, ChevronRight, CalendarDays } from 'lucide-react';
-import { AreaChart, Area, ResponsiveContainer, Tooltip } from 'recharts';
+import { AreaChart, Area, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface OverviewViewProps {
   trades: Trade[];
@@ -29,7 +29,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onGoToCalendar,
 }) => {
   const stats = analytics?.summary;
-  const equity = analytics?.equity_curve || [];
+  const balanceCurve = analytics?.balance_curve || [];
   const availableMonths = analytics?.available_months || [];
   const activeMonthObj = availableMonths.find((m) => m.month === selectedMonth);
   const periodLabel = activeMonthObj ? activeMonthObj.label : 'Весь час';
@@ -42,6 +42,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const periodGrowthPct = stats?.period_deposit_growth_pct ?? null;
   const periodCumDeposits = stats?.period_cumulative_deposits ?? 0;
   const isPeriodPos = (stats?.total_pnl ?? 0) >= 0;
+  const latestBalance =
+    balanceCurve.length > 0
+      ? balanceCurve[balanceCurve.length - 1].balance
+      : currentBalance;
+  const displayGrowthPct = selectedMonth ? periodGrowthPct : overallGrowthPct;
+  const formatUsd = (val: number) =>
+    `${val < 0 ? '-' : ''}$${Math.abs(val).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
 
   return (
     <div className="space-y-6">
@@ -184,65 +194,114 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </div>
 
-      {/* Mini Equity + Recent Trades */}
+      {/* Balance Growth + Recent Trades */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Equity Preview */}
+        {/* Balance Growth Preview */}
         <div className="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-sm font-semibold text-white">Динаміка капіталу</h2>
-              <p className="text-xs text-purple-200/45 mt-0.5">Крива прибутковості</p>
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h2 className="text-sm font-semibold text-white">Динаміка росту балансу</h2>
+                <p className="text-xs text-purple-200/45 mt-0.5">
+                  {periodLabel} • баланс з урахуванням депозитів
+                </p>
+              </div>
+              <button
+                onClick={onGoToInsights}
+                className="text-xs text-[#c49bff] hover:underline flex items-center space-x-1 cursor-pointer"
+              >
+                <span>Аналітика</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <button
-              onClick={onGoToInsights}
-              className="text-xs text-[#c49bff] hover:underline flex items-center space-x-1"
-            >
-              <span>Аналітика</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+
+            <div className="flex items-baseline gap-2.5 mb-3">
+              <span className="text-2xl font-bold font-mono text-white tracking-tight">
+                {formatUsd(latestBalance)}
+              </span>
+              {displayGrowthPct !== null && (
+                <span
+                  className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                    displayGrowthPct >= 0
+                      ? 'bg-emerald-500/15 text-emerald-400'
+                      : 'bg-rose-500/15 text-rose-400'
+                  }`}
+                >
+                  {displayGrowthPct >= 0 ? '+' : ''}
+                  {displayGrowthPct.toFixed(2)}%
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="h-48">
-            {equity.length === 0 ? (
+          <div className="h-44">
+            {balanceCurve.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-purple-200/40">
                 Немає даних для графіка
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={equity}>
+                <AreaChart data={balanceCurve}>
                   <defs>
-                    <linearGradient id="overviewGrad" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="balanceGrowthGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#c49bff" stopOpacity={0.45} />
                       <stop offset="95%" stopColor="#c49bff" stopOpacity={0} />
                     </linearGradient>
                   </defs>
+                  <YAxis hide domain={['auto', 'auto']} />
                   <Tooltip
                     cursor={{ stroke: 'rgba(196, 155, 255, 0.35)', strokeWidth: 1 }}
-                    labelFormatter={(_label, payload) => {
-                      const point = payload?.[0]?.payload;
-                      return point?.symbol ? `${point.symbol} • ${point.date}` : '';
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const point = payload[0]?.payload as BalancePoint | undefined;
+                      if (!point) return null;
+                      return (
+                        <div
+                          className="rounded-xl border px-3 py-2 text-[11px] shadow-lg"
+                          style={{
+                            backgroundColor: 'var(--tooltip-bg)',
+                            borderColor: 'var(--tooltip-border)',
+                            color: 'var(--tooltip-text)',
+                          }}
+                        >
+                          <div className="font-semibold mb-1">
+                            {point.event_type === 'start'
+                              ? point.label
+                              : `${point.label} • ${point.date}`}
+                          </div>
+                          <div className="font-mono text-[#c49bff]">
+                            Баланс: {formatUsd(point.balance)}
+                          </div>
+                          {point.event_type !== 'start' && (
+                            <div
+                              className={`font-mono ${
+                                point.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              Зміна: {point.delta >= 0 ? '+' : ''}
+                              {formatUsd(point.delta)}
+                            </div>
+                          )}
+                          {point.growth_pct !== null && (
+                            <div
+                              className={`font-mono ${
+                                point.growth_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              Приріст: {point.growth_pct >= 0 ? '+' : ''}
+                              {point.growth_pct.toFixed(2)}%
+                            </div>
+                          )}
+                        </div>
+                      );
                     }}
-                    formatter={(val: any) => {
-                      const num = Number(val);
-                      const sign = num > 0 ? '+' : num < 0 ? '-' : '';
-                      return [`${sign}$${Math.abs(num).toFixed(2)}`, 'Equity'];
-                    }}
-                    contentStyle={{
-                      backgroundColor: 'var(--tooltip-bg)',
-                      borderColor: 'var(--tooltip-border)',
-                      borderRadius: '0.75rem',
-                      fontSize: '11px',
-                      color: 'var(--tooltip-text)',
-                    }}
-                    labelStyle={{ color: 'var(--tooltip-text)', fontWeight: 600, marginBottom: '2px' }}
-                    itemStyle={{ color: '#c49bff' }}
                   />
                   <Area
                     type="monotone"
-                    dataKey="cumulative_pnl"
+                    dataKey="balance"
                     stroke="#c49bff"
                     strokeWidth={2.5}
-                    fill="url(#overviewGrad)"
+                    fill="url(#balanceGrowthGrad)"
                   />
                 </AreaChart>
               </ResponsiveContainer>

@@ -152,6 +152,16 @@ export interface EquityPoint {
   cumulative_pnl: number;
 }
 
+export interface BalancePoint {
+  date: string;
+  event_type: 'trade' | 'deposit' | 'withdrawal' | 'start';
+  label: string;
+  delta: number;
+  balance: number;
+  deposits_total: number;
+  growth_pct: number | null;
+}
+
 export interface BreakdownItem {
   name: string;
   trades_count: number;
@@ -202,6 +212,7 @@ export interface AnalyticsData {
   available_months: MonthlySummaryItem[];
   summary: SummaryStats;
   equity_curve: EquityPoint[];
+  balance_curve?: BalancePoint[];
   by_market: BreakdownItem[];
   by_direction: BreakdownItem[];
   by_tag: BreakdownItem[];

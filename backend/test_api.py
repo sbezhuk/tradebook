@@ -41,6 +41,9 @@ def test_login_demo():
     assert "summary" in analytics_data
     assert analytics_data["summary"]["total_trades"] >= 6
     assert "equity_curve" in analytics_data
+    assert "balance_curve" in analytics_data
+    if analytics_data["balance_curve"]:
+        assert analytics_data["balance_curve"][-1]["balance"] == analytics_data["current_balance"]
 
 
 def test_hyperliquid_import():

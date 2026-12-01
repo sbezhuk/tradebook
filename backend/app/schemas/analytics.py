@@ -31,6 +31,15 @@ class EquityPoint(BaseModel):
     pnl: float
     cumulative_pnl: float
 
+class BalancePoint(BaseModel):
+    date: str
+    event_type: str  # "trade" | "deposit" | "withdrawal" | "start"
+    label: str
+    delta: float
+    balance: float
+    deposits_total: float
+    growth_pct: Optional[float] = None
+
 class BreakdownItem(BaseModel):
     name: str
     trades_count: int
@@ -78,6 +87,7 @@ class AnalyticsResponse(BaseModel):
     available_months: List[MonthlySummaryItem]
     summary: SummaryStats
     equity_curve: List[EquityPoint]
+    balance_curve: List[BalancePoint] = []
     by_market: List[BreakdownItem]
     by_direction: List[BreakdownItem]
     by_tag: List[BreakdownItem]

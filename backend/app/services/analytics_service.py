@@ -7,6 +7,7 @@ from app.schemas.analytics import (
     AnalyticsResponse,
     SummaryStats,
     EquityPoint,
+    BalancePoint,
     BreakdownItem,
     DailyActivityItem,
     MonthlySummaryItem,
@@ -148,6 +149,105 @@ def _build_available_months(
     return items
 
 
+def _build_balance_curve(
+    trades: List[Trade],
+    deposits: List[Deposit],
+    month: Optional[str] = None,
+) -> List[BalancePoint]:
+    events = []
+    for idx, d in enumerate(deposits):
+        dt = d.deposit_date or d.created_at or datetime.min
+        amt = float(d.amount or 0.0)
+        events.append(
+            (
+                dt,
+                0,
+                idx,
+                dt.strftime("%Y-%m"),
+                "deposit" if amt >= 0 else "withdrawal",
+                "Депозит" if amt >= 0 else "Виведення",
+                round(amt, 2),
+                True,
+            )
+        )
+
+    for idx, t in enumerate(trades):
+        if t.status != "CLOSED":
+            continue
+        dt = _get_trade_time(t)
+        pnl = float(t.pnl or 0.0)
+        events.append(
+            (
+                dt,
+                1,
+                idx,
+                _get_trade_month(t) or dt.strftime("%Y-%m"),
+                "trade",
+                t.symbol,
+                round(pnl, 2),
+                False,
+            )
+        )
+
+    events.sort(key=lambda item: (item[0], item[1], item[2]))
+
+    running_deposits = 0.0
+    running_pnl = 0.0
+    curve: List[BalancePoint] = []
+    added_start = False
+
+    for dt, _prio, _idx, ev_month, ev_type, label, delta, is_deposit in events:
+        if month and ev_month > month:
+            continue
+
+        if month and ev_month == month and not added_start:
+            added_start = True
+            if running_deposits != 0.0 or running_pnl != 0.0:
+                opening_balance = round(running_deposits + running_pnl, 2)
+                opening_growth = (
+                    round((running_pnl / running_deposits) * 100, 2)
+                    if running_deposits > 0
+                    else None
+                )
+                curve.append(
+                    BalancePoint(
+                        date=f"{month}-01 00:00",
+                        event_type="start",
+                        label="Початок періоду",
+                        delta=0.0,
+                        balance=opening_balance,
+                        deposits_total=round(running_deposits, 2),
+                        growth_pct=opening_growth,
+                    )
+                )
+
+        if is_deposit:
+            running_deposits = round(running_deposits + delta, 2)
+        else:
+            running_pnl = round(running_pnl + delta, 2)
+
+        if not month or ev_month == month:
+            balance = round(running_deposits + running_pnl, 2)
+            growth_pct = (
+                round((running_pnl / running_deposits) * 100, 2)
+                if running_deposits > 0
+                else None
+            )
+            curve.append(
+                BalancePoint(
+                    date=dt.strftime("%Y-%m-%d %H:%M"),
+                    event_type=ev_type,
+                    label=label,
+                    delta=delta,
+                    balance=balance,
+                    deposits_total=round(running_deposits, 2),
+                    growth_pct=growth_pct,
+                )
+            )
+
+    return curve
+
+
 def compute_analytics(
     trades: List[Trade],
     month: Optional[str] = None,
@@ -172,6 +272,7 @@ def compute_analytics(
     )
 
     available_months = _build_available_months(trades, monthly_deposits)
+    balance_curve = _build_balance_curve(trades, deposits_list, month)
 
     if month:
         period_deposits = round(monthly_deposits.get(month, 0.0), 2)
@@ -205,6 +306,7 @@ def compute_analytics(
                 period_cumulative_deposits=period_cumulative_deposits,
             ),
             equity_curve=[],
+            balance_curve=balance_curve,
             by_market=[],
             by_direction=[],
             by_tag=[],
@@ -408,6 +510,7 @@ def compute_analytics(
         available_months=available_months,
         summary=summary,
         equity_curve=equity_curve,
+        balance_curve=balance_curve,
         by_market=by_market,
         by_direction=by_direction,
         by_tag=by_tag,
