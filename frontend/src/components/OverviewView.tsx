@@ -131,7 +131,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="truncate">PnL ({periodLabel})</span>
             {periodGrowthPct !== null && (
               <span
-                className={`inline-flex items-center justify-center h-5 font-mono text-[11px] font-bold px-2 rounded-full leading-none pt-[3px] shrink-0 ${
+                className={`inline-flex items-center justify-center h-5 tabular-nums text-[11px] font-bold px-2 rounded-full leading-none pt-px shrink-0 ${
                   periodGrowthPct >= 0
                     ? 'bg-emerald-500/15 text-emerald-400'
                     : 'bg-rose-500/15 text-rose-400'
@@ -221,7 +221,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               </span>
               {displayGrowthPct !== null && (
                 <span
-                  className={`inline-flex items-center justify-center h-5 font-mono text-[11px] font-bold px-2 rounded-full leading-none pt-[3px] ${
+                  className={`inline-flex items-center justify-center h-5 tabular-nums text-[11px] font-bold px-2 rounded-full leading-none pt-px ${
                     displayGrowthPct >= 0
                       ? 'bg-emerald-500/15 text-emerald-400'
                       : 'bg-rose-500/15 text-rose-400'
