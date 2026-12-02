@@ -313,7 +313,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-[#c49bff]/15 border border-[#c49bff]/30 flex items-center justify-center text-[#c49bff]">
+            <span className="w-10 h-10 rounded-2xl bg-violet-600/10 border border-violet-600/25 dark:bg-[#c49bff]/15 dark:border-[#c49bff]/30 flex items-center justify-center text-[#c49bff]">
               <Calculator className="w-5 h-5" />
             </span>
             <span>Калькулятор позиції</span>
@@ -324,7 +324,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
         </div>
 
         {activeAccount && (
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-purple-200/80 self-start sm:self-auto">
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl glass-panel text-xs text-purple-200/80 self-start sm:self-auto">
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: activeAccount.color || '#c49bff' }}
@@ -338,7 +338,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Inputs */}
-        <div className="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div className="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
           {/* 1. Market & Direction */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -360,13 +360,13 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Сторона</label>
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-purple-900/[0.06] border border-purple-500/15 dark:bg-white/[0.04] dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setDirection('LONG')}
                   className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer focus:outline-none ${
                     direction === 'LONG'
-                      ? 'bg-[#c49bff] text-[#110820]'
+                      ? 'accent-pill'
                       : 'text-purple-200/55 hover:text-white'
                   }`}
                 >
@@ -377,7 +377,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   onClick={() => setDirection('SHORT')}
                   className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer focus:outline-none ${
                     direction === 'SHORT'
-                      ? 'bg-rose-500 text-white'
+                      ? 'bg-rose-500 text-white shadow-sm'
                       : 'text-purple-200/55 hover:text-white'
                   }`}
                 >
@@ -406,8 +406,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                     onClick={() => setSymbol(sym)}
                     className={`inline-flex items-center justify-center h-5 text-[10px] px-2 rounded-full border transition-colors leading-none cursor-pointer ${
                       symbol === sym
-                        ? 'bg-[#c49bff]/20 text-[#c49bff] border-[#c49bff]/40'
-                        : 'bg-white/[0.04] hover:bg-[#c49bff]/20 text-purple-200/65 hover:text-[#c49bff] border-white/[0.06]'
+                        ? 'bg-violet-600/15 text-violet-700 border-violet-600/35 dark:bg-[#c49bff]/20 dark:text-[#c49bff] dark:border-[#c49bff]/40 font-semibold'
+                        : 'bg-white/70 hover:bg-violet-600/10 text-purple-900/70 hover:text-violet-700 border-purple-500/15 dark:bg-white/[0.04] dark:hover:bg-[#c49bff]/20 dark:text-purple-200/65 dark:hover:text-[#c49bff] dark:border-white/[0.06]'
                     }`}
                   >
                     {sym}
@@ -436,8 +436,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   title="Котирування в /USDT"
                   className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
                     activeQuote === 'USDT'
-                      ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                      : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
+                      ? 'bg-violet-600/15 text-violet-700 border border-violet-600/35 dark:bg-[#c49bff]/25 dark:text-[#c49bff] dark:border-[#c49bff]/40 shadow-sm'
+                      : 'bg-purple-900/[0.05] text-purple-900/65 hover:text-purple-950 hover:bg-purple-900/[0.1] border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/60 dark:hover:text-white dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
                   }`}
                 >
                   /USDT
@@ -448,8 +448,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   title="Котирування в /USDC"
                   className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
                     activeQuote === 'USDC'
-                      ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                      : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
+                      ? 'bg-violet-600/15 text-violet-700 border border-violet-600/35 dark:bg-[#c49bff]/25 dark:text-[#c49bff] dark:border-[#c49bff]/40 shadow-sm'
+                      : 'bg-purple-900/[0.05] text-purple-900/65 hover:text-purple-950 hover:bg-purple-900/[0.1] border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/60 dark:hover:text-white dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
                   }`}
                 >
                   /USDC
@@ -460,7 +460,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
 
           {/* 2. Balance & Margin */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-2.5">
+            <div className="p-4 rounded-2xl glass-card-subtle space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-purple-200/80 flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5 text-purple-200/60" />
@@ -495,7 +495,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#c49bff]/[0.05] border border-[#c49bff]/25 space-y-2.5">
+            <div className="p-4 rounded-2xl bg-violet-600/[0.06] border border-violet-600/20 dark:bg-[#c49bff]/[0.05] dark:border-[#c49bff]/25 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-white whitespace-nowrap shrink-0">
                   Маржа ($)
@@ -531,8 +531,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                       }}
                       className={`py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer focus:outline-none ${
                         isActive
-                          ? 'bg-[#c49bff] text-[#110820]'
-                          : 'bg-white/[0.05] text-purple-200/70 hover:text-white border border-white/[0.06]'
+                          ? 'accent-pill'
+                          : 'bg-white/75 hover:bg-white text-purple-900/75 border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/70 dark:hover:text-white dark:border-white/[0.06]'
                       }`}
                     >
                       {pct}%
@@ -544,7 +544,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
           </div>
 
           {/* 3. Leverage Slider 1x - 40x */}
-          <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
+          <div className="p-4 rounded-2xl glass-card-subtle space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Gauge className="w-4 h-4 text-[#c49bff]" />
@@ -577,7 +577,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               step={1}
               value={leverage}
               onChange={(e) => handleLeverageChange(Number(e.target.value))}
-              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[#c49bff] bg-white/[0.1]"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[#7c3aed] dark:accent-[#c49bff] bg-purple-900/15 dark:bg-white/[0.1]"
             />
 
             <div className="grid grid-cols-7 gap-1.5">
@@ -588,8 +588,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   onClick={() => setLeverage(lev)}
                   className={`py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer ${
                     leverage === lev
-                      ? 'bg-[#c49bff] text-[#110820] shadow-sm'
-                      : 'bg-white/[0.04] text-purple-200/65 hover:text-white border border-white/[0.06]'
+                      ? 'accent-pill'
+                      : 'bg-white/75 hover:bg-white text-purple-900/75 border border-purple-500/15 dark:bg-white/[0.04] dark:text-purple-200/65 dark:hover:text-white dark:border-white/[0.06]'
                   }`}
                 >
                   {lev}x
@@ -601,7 +601,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
           {/* 4. Risk % & Target R:R */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Risk % */}
-            <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
+            <div className="p-4 rounded-2xl glass-card-subtle space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-medium text-purple-200/85 flex items-center gap-1.5 whitespace-nowrap shrink-0">
                   <ShieldCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" />
@@ -630,8 +630,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                     onClick={() => setRiskPercent(String(preset))}
                     className={`py-1.5 px-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                       parseFloat(riskPercent) === preset
-                        ? 'bg-rose-500/25 text-rose-300 border border-rose-500/40'
-                        : 'bg-white/[0.04] text-purple-200/65 hover:text-white border border-white/[0.06]'
+                        ? 'bg-rose-500/15 text-rose-700 border border-rose-500/35 dark:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/40'
+                        : 'bg-white/75 hover:bg-white text-purple-900/75 border border-purple-500/15 dark:bg-white/[0.04] dark:text-purple-200/65 dark:hover:text-white dark:border-white/[0.06]'
                     }`}
                   >
                     {preset}%
@@ -639,15 +639,15 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center justify-between pt-1 border-t border-white/[0.06]">
+              <div className="flex items-center justify-between pt-1 border-t border-purple-500/15 dark:border-white/[0.06]">
                 <span className="text-[11px] text-purple-200/50">Рахувати від:</span>
-                <div className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.07]">
+                <div className="flex items-center gap-0.5 bg-purple-900/[0.06] p-0.5 rounded-lg border border-purple-500/15 dark:bg-white/[0.04] dark:border-white/[0.07]">
                   <button
                     type="button"
                     onClick={() => setRiskBasis('balance')}
                     className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
                       riskBasis === 'balance'
-                        ? 'bg-[#c49bff] text-[#110820]'
+                        ? 'accent-pill'
                         : 'text-purple-200/60 hover:text-white'
                     }`}
                   >
@@ -658,7 +658,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                     onClick={() => setRiskBasis('margin')}
                     className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
                       riskBasis === 'margin'
-                        ? 'bg-[#c49bff] text-[#110820]'
+                        ? 'accent-pill'
                         : 'text-purple-200/60 hover:text-white'
                     }`}
                   >
@@ -669,7 +669,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
 
             {/* Target R:R */}
-            <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-3">
+            <div className="p-4 rounded-2xl glass-card-subtle space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-purple-200/85 flex items-center gap-1.5">
                   <Scale className="w-3.5 h-3.5 text-[#c49bff]" />
@@ -698,8 +698,8 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                     onClick={() => setTargetRR(String(rr))}
                     className={`py-1.5 px-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                       parseFloat(targetRR) === rr
-                        ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40'
-                        : 'bg-white/[0.04] text-purple-200/65 hover:text-white border border-white/[0.06]'
+                        ? 'accent-pill'
+                        : 'bg-white/75 hover:bg-white text-purple-900/75 border border-purple-500/15 dark:bg-white/[0.04] dark:text-purple-200/65 dark:hover:text-white dark:border-white/[0.06]'
                     }`}
                   >
                     1:{rr}
@@ -740,7 +740,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                       onClick={() => setFeePercent(fp.value)}
                       className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono transition-colors cursor-pointer ${
                         feePercent === fp.value
-                          ? 'bg-[#c49bff]/25 text-[#c49bff]'
+                          ? 'bg-violet-600/15 text-violet-700 font-semibold dark:bg-[#c49bff]/25 dark:text-[#c49bff]'
                           : 'text-purple-200/50 hover:text-white'
                       }`}
                     >
@@ -763,7 +763,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
         </div>
 
         {/* Right: Results Card */}
-        <div className="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5 lg:sticky lg:top-6">
+        <div className="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5 lg:sticky lg:top-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-purple-200/50">
@@ -771,10 +771,10 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               </span>
               {calc.valid && (
                 <div className="flex items-center gap-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#c49bff]/15 text-[#c49bff] border border-[#c49bff]/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-violet-600/12 text-violet-700 border border-violet-600/25 dark:bg-[#c49bff]/15 dark:text-[#c49bff] dark:border-[#c49bff]/30">
                     {leverage}x
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/25">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/12 text-rose-700 border border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/25">
                     -{calc.effectiveRiskBalancePct.toFixed(2)}% депо
                   </span>
                 </div>
@@ -782,7 +782,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
 
             {/* Hero Card */}
-            <div className="p-4 rounded-2xl bg-[#c49bff]/10 border border-[#c49bff]/30 space-y-2">
+            <div className="p-4 rounded-2xl bg-violet-600/[0.07] border border-violet-600/20 dark:bg-[#c49bff]/10 dark:border-[#c49bff]/30 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-purple-100/75">Об’єм позиції</span>
                 {calc.valid && (
@@ -818,7 +818,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-purple-200/60 pt-1.5 border-t border-white/[0.08] font-mono">
+              <div className="flex items-center justify-between text-[11px] text-purple-200/60 pt-1.5 border-t border-purple-500/15 dark:border-white/[0.08] font-mono">
                 <span>Маржа: ${calc.margin.toFixed(2)}</span>
                 <span>Комісія (~): ${calc.estimatedFees.toFixed(2)}</span>
               </div>
@@ -826,7 +826,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
 
             {/* Visual R:R Bar */}
             {calc.valid && calc.plannedRR > 0 && (
-              <div className="p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.06] space-y-2">
+              <div className="p-3.5 rounded-2xl glass-card-subtle space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span className="text-rose-400 font-semibold">
                     -${calc.riskAmount.toFixed(2)} ({calc.slMovePct.toFixed(2)}%)
@@ -835,13 +835,13 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                     +${calc.potentialProfit.toFixed(2)} ({calc.tpMovePct.toFixed(2)}%)
                   </span>
                 </div>
-                <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-white/[0.06]">
+                <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-purple-900/10 dark:bg-white/[0.06]">
                   <div
-                    className="bg-rose-500/80 transition-all duration-300"
+                    className="bg-rose-500/85 transition-all duration-300"
                     style={{ width: `${slBarPct}%` }}
                   />
                   <div
-                    className="bg-emerald-400/85 transition-all duration-300"
+                    className="bg-emerald-500/85 dark:bg-emerald-400/85 transition-all duration-300"
                     style={{ width: `${tpBarPct}%` }}
                   />
                 </div>
@@ -857,7 +857,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
 
             {/* SL & TP Cards */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-2xl bg-rose-500/[0.06] border border-rose-500/20">
+              <div className="p-3.5 rounded-2xl bg-rose-500/[0.08] border border-rose-500/25 dark:bg-rose-500/[0.06] dark:border-rose-500/20">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-rose-300/80">Stop Loss</span>
                   {calc.slPrice && (
@@ -878,7 +878,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-emerald-500/[0.06] border border-emerald-500/20">
+              <div className="p-3.5 rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/25 dark:bg-emerald-500/[0.06] dark:border-emerald-500/20">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-emerald-300/80">Take Profit</span>
                   {calc.tpPrice && (
@@ -905,14 +905,14 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
             </div>
 
             {calc.liqPrice && (
-              <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+              <div className="px-3.5 py-2.5 rounded-xl glass-card-subtle flex items-center justify-between text-xs font-mono">
                 <span className="text-purple-200/55 font-sans">Орієнтовна ліквідація ({leverage}x):</span>
                 <span className="text-amber-300 font-semibold">${formatPrice(calc.liqPrice)}</span>
               </div>
             )}
 
             {calc.warning && (
-              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs flex items-start gap-2">
+              <div className="p-3 rounded-2xl bg-amber-500/12 border border-amber-500/30 dark:bg-amber-500/10 dark:border-amber-500/25 text-amber-300 text-xs flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{calc.warning}</span>
               </div>
