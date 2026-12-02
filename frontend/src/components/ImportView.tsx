@@ -661,7 +661,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setImportQuote('USDT')}
-                        className={`inline-flex items-center justify-center h-6 px-2.5 rounded-md text-[11px] font-mono font-bold leading-none pt-px transition-all cursor-pointer ${
+                        className={`inline-flex items-center justify-center h-6 px-2.5 rounded-md text-[11px] font-mono font-bold leading-none pt-[3px] transition-all cursor-pointer ${
                           importQuote === 'USDT'
                             ? 'bg-[#c49bff]/25 text-[#c49bff]'
                             : 'text-purple-200/55 hover:text-white'
@@ -672,7 +672,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setImportQuote('USDC')}
-                        className={`inline-flex items-center justify-center h-6 px-2.5 rounded-md text-[11px] font-mono font-bold leading-none pt-px transition-all cursor-pointer ${
+                        className={`inline-flex items-center justify-center h-6 px-2.5 rounded-md text-[11px] font-mono font-bold leading-none pt-[3px] transition-all cursor-pointer ${
                           importQuote === 'USDC'
                             ? 'bg-[#c49bff]/25 text-[#c49bff]'
                             : 'text-purple-200/55 hover:text-white'
@@ -993,7 +993,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                           type="button"
                           onClick={() => handleSwitchAllQuotes('USDT')}
                           title="Перемкнути всі прев'ю-угоди на /USDT"
-                          className={`inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-mono font-bold leading-none pt-px transition-colors cursor-pointer ${
+                          className={`inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-mono font-bold leading-none pt-[3px] transition-colors cursor-pointer ${
                             importQuote === 'USDT'
                               ? 'bg-[#c49bff]/25 text-[#c49bff]'
                               : 'text-purple-200/60 hover:text-white'
@@ -1005,7 +1005,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                           type="button"
                           onClick={() => handleSwitchAllQuotes('USDC')}
                           title="Перемкнути всі прев'ю-угоди на /USDC"
-                          className={`inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-mono font-bold leading-none pt-px transition-colors cursor-pointer ${
+                          className={`inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-mono font-bold leading-none pt-[3px] transition-colors cursor-pointer ${
                             importQuote === 'USDC'
                               ? 'bg-[#c49bff]/25 text-[#c49bff]'
                               : 'text-purple-200/60 hover:text-white'

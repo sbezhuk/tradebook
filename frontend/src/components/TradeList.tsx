@@ -345,7 +345,7 @@ export const TradeList: React.FC<TradeListProps> = ({
                       <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
                         {trade.r_multiple !== null && trade.r_multiple !== undefined ? (
                           <span
-                            className={`inline-flex items-center justify-center h-5 px-2 rounded-full font-mono text-[10px] font-semibold leading-none pt-px ${
+                            className={`inline-flex items-center justify-center h-5 px-2 rounded-full font-mono text-[10px] font-semibold leading-none pt-[3px] ${
                               trade.r_multiple > 0
                                 ? 'bg-[#c49bff]/15 text-[#c49bff]'
                                 : trade.r_multiple < 0

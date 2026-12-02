@@ -555,7 +555,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       type="button"
                       onClick={() => handleQuoteClick('USDT')}
                       title="Котирування в /USDT"
-                      className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-px transition-all ${
+                      className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-[3px] transition-all ${
                         activeQuote === 'USDT'
                           ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
                           : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
@@ -567,7 +567,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       type="button"
                       onClick={() => handleQuoteClick('USDC')}
                       title="Котирування в /USDC"
-                      className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-px transition-all ${
+                      className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-[3px] transition-all ${
                         activeQuote === 'USDC'
                           ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
                           : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
