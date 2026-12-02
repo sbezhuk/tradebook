@@ -91,11 +91,11 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap min-w-0">
                 <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight truncate">{trade.symbol}</h2>
-                <span className="inline-flex items-center justify-center h-5 px-2 sm:px-2.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-purple-200/75 text-[10px] font-mono leading-none">
+                <span className="inline-flex items-center justify-center h-5 px-2 sm:px-2.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-purple-200/75 text-[10px] font-mono leading-none pt-px">
                   {trade.market}
                 </span>
                 <span
-                  className={`inline-flex items-center justify-center h-5 px-2 sm:px-2.5 rounded-full text-[10px] uppercase font-semibold leading-none ${
+                  className={`inline-flex items-center justify-center h-5 px-2 sm:px-2.5 rounded-full text-[10px] uppercase font-semibold leading-none pt-px ${
                     isOpenTrade
                       ? 'bg-amber-400/15 text-amber-300 border border-amber-400/25'
                       : 'bg-white/[0.05] text-purple-200/65 border border-white/[0.08]'

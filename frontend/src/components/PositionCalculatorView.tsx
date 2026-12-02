@@ -434,7 +434,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   type="button"
                   onClick={() => handleQuoteClick('USDT')}
                   title="Котирування в /USDT"
-                  className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                  className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-px transition-all cursor-pointer ${
                     activeQuote === 'USDT'
                       ? 'bg-violet-600/15 text-violet-700 border border-violet-600/35 dark:bg-[#c49bff]/25 dark:text-[#c49bff] dark:border-[#c49bff]/40 shadow-sm'
                       : 'bg-purple-900/[0.05] text-purple-900/65 hover:text-purple-950 hover:bg-purple-900/[0.1] border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/60 dark:hover:text-white dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
@@ -446,7 +446,7 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   type="button"
                   onClick={() => handleQuoteClick('USDC')}
                   title="Котирування в /USDC"
-                  className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                  className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-px transition-all cursor-pointer ${
                     activeQuote === 'USDC'
                       ? 'bg-violet-600/15 text-violet-700 border border-violet-600/35 dark:bg-[#c49bff]/25 dark:text-[#c49bff] dark:border-[#c49bff]/40 shadow-sm'
                       : 'bg-purple-900/[0.05] text-purple-900/65 hover:text-purple-950 hover:bg-purple-900/[0.1] border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/60 dark:hover:text-white dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
@@ -771,10 +771,10 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
               </span>
               {calc.valid && (
                 <div className="flex items-center gap-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-violet-600/12 text-violet-700 border border-violet-600/25 dark:bg-[#c49bff]/15 dark:text-[#c49bff] dark:border-[#c49bff]/30">
+                  <span className="inline-flex items-center justify-center h-5 px-2.5 rounded-full text-[11px] font-mono font-semibold leading-none pt-px bg-violet-600/12 text-violet-700 border border-violet-600/25 dark:bg-[#c49bff]/15 dark:text-[#c49bff] dark:border-[#c49bff]/30">
                     {leverage}x
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/12 text-rose-700 border border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/25">
+                  <span className="inline-flex items-center justify-center h-5 px-2.5 rounded-full text-[11px] font-mono font-semibold leading-none pt-px bg-rose-500/12 text-rose-700 border border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/25">
                     -{calc.effectiveRiskBalancePct.toFixed(2)}% депо
                   </span>
                 </div>
