@@ -152,8 +152,9 @@ html[data-theme="light"] .glass-input {
   color: #1b0f2e;
 }
 
-html[data-theme="light"] .glass-input::placeholder {
-  color: rgba(91, 33, 182, 0.45);
+html[data-theme="light"] .glass-input::placeholder,
+html[data-theme="light"] :is([class^="placeholder-purple-"], [class*=" placeholder-purple-"], [class^="placeholder-white"], [class*=" placeholder-white"])::placeholder {
+  color: rgba(76, 29, 149, 0.56);
 }
 
 html[data-theme="light"] .glass-input:focus {
@@ -243,8 +244,19 @@ html[data-theme="light"] :is([class^="text-[#c49bff]"], [class*=" text-[#c49bff]
 }
 
 html[data-theme="light"] :is([class^="text-[#d8b4fe]"], [class*=" text-[#d8b4fe]"]),
-html[data-theme="light"] :is([class^="text-[#e2ccff]"], [class*=" text-[#e2ccff]"]) {
+html[data-theme="light"] :is([class^="text-[#d7baff]"], [class*=" text-[#d7baff]"]),
+html[data-theme="light"] :is([class^="text-[#e2ccff]"], [class*=" text-[#e2ccff]"]),
+html[data-theme="light"] :is([class^="text-[#e9d5ff]"], [class*=" text-[#e9d5ff]"]),
+html[data-theme="light"] :is([class^="text-[#f5edff]"], [class*=" text-[#f5edff]"]) {
   color: #5b21b6;
+}
+
+html[data-theme="light"] :is([class*="hover:text-[#d7baff]"]):hover {
+  color: #5b21b6;
+}
+
+html[data-theme="light"] :is([class^="text-[#f3effb]"], [class*=" text-[#f3effb]"]) {
+  color: #1b0f2e;
 }
 
 html[data-theme="light"] :is([class^="bg-white/["], [class*=" bg-white/["]) {
