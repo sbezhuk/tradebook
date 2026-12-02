@@ -763,10 +763,10 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
               <span className="truncate">PnL за місяць</span>
               {monthKpis.daysWithTrades > 0 && (
                 <span
-                  className={`text-[9.5px] sm:text-[11px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap ${
+                  className={`text-[9.5px] sm:text-[11px] tabular-nums font-bold whitespace-nowrap ${
                     monthKpis.totalPnl >= 0
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-rose-500/15 text-rose-400'
+                      ? 'text-emerald-400'
+                      : 'text-rose-400'
                   }`}
                 >
                   {monthKpis.totalPnl >= 0 ? '+' : ''}${formatMoney(monthKpis.totalPnl)}

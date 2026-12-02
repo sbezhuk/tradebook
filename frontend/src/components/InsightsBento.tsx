@@ -385,13 +385,13 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="glass-panel rounded-2xl p-5">
               <div className="text-xs text-purple-200/55 font-medium flex items-center justify-between gap-2">
-                <span className="truncate">PnL періоду ({periodLabel})</span>
+                <span>PnL ({periodLabel})</span>
                 {summary.period_deposit_growth_pct !== null && (
                   <span
-                    className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    className={`tabular-nums text-[11px] font-bold shrink-0 ${
                       summary.period_deposit_growth_pct >= 0
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-rose-500/15 text-rose-400'
+                        ? 'text-emerald-400'
+                        : 'text-rose-400'
                     }`}
                   >
                     {summary.period_deposit_growth_pct >= 0 ? '+' : ''}
