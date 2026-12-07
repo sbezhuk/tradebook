@@ -456,10 +456,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                   {overallDepositGrowthPct !== null && (
                     <span
-                      className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-mono font-bold ${
                         overallDepositGrowthPct >= 0
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-400'
+                          ? 'text-emerald-400'
+                          : 'text-rose-400'
                       }`}
                     >
                       {overallDepositGrowthPct >= 0 ? '+' : ''}

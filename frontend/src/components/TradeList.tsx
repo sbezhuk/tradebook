@@ -344,17 +344,36 @@ export const TradeList: React.FC<TradeListProps> = ({
 
                       <td className="py-3.5 px-2.5 text-center whitespace-nowrap">
                         {trade.r_multiple !== null && trade.r_multiple !== undefined ? (
-                          <span
-                            className={`inline-flex items-center justify-center h-5 px-2 rounded-full font-mono text-[10px] font-semibold leading-none pt-[3px] ${
-                              trade.r_multiple > 0
-                                ? 'bg-[#c49bff]/15 text-[#c49bff]'
-                                : trade.r_multiple < 0
-                                ? 'bg-rose-500/15 text-rose-400'
-                                : 'bg-white/[0.05] text-purple-200/60'
-                            }`}
-                          >
-                            {trade.r_multiple > 0 ? `+${trade.r_multiple}R` : `${trade.r_multiple}R`}
-                          </span>
+                          <div className="inline-flex flex-col items-center justify-center min-w-[52px]">
+                            <span
+                              className={`font-mono tabular-nums text-xs font-semibold leading-none ${
+                                trade.r_multiple > 0
+                                  ? 'text-[#c49bff]'
+                                  : trade.r_multiple < 0
+                                  ? 'text-rose-400'
+                                  : 'text-purple-200/50'
+                              }`}
+                            >
+                              {trade.r_multiple > 0 ? `+${trade.r_multiple}` : trade.r_multiple}
+                              <span className="text-[10px] font-medium opacity-65 ml-0.5">R</span>
+                            </span>
+                            {trade.r_multiple !== 0 && (
+                              <div className="w-10 h-[3px] rounded-full bg-white/[0.06] overflow-hidden mt-1.5">
+                                <div
+                                  className={`h-full rounded-full transition-all ${
+                                    trade.r_multiple >= 2
+                                      ? 'bg-[#c49bff]'
+                                      : trade.r_multiple > 0
+                                      ? 'bg-[#c49bff]/70'
+                                      : 'bg-rose-400/75'
+                                  }`}
+                                  style={{
+                                    width: `${Math.max(12, Math.min(Math.abs(trade.r_multiple) / 3, 1) * 100)}%`,
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-purple-200/30">—</span>
                         )}
