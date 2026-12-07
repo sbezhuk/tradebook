@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { DirectionType, MarketType, TradingAccount } from '../types';
 import { GlassSelect } from './GlassSelect';
+import { QuoteSwitcher } from './QuoteSwitcher';
 import {
   normalizeSymbolPair,
   changeSymbolQuote,
@@ -427,34 +428,13 @@ export const PositionCalculatorView: React.FC<PositionCalculatorViewProps> = ({
                   }
                 }}
                 placeholder="Напр. BTC/USDT, BTC/USDC, NVDA/USDT (IO)"
-                className="glass-input w-full rounded-xl pl-3.5 pr-28 py-2.5 text-sm text-white placeholder-purple-200/35 uppercase font-mono font-bold"
+                className="glass-input w-full rounded-xl pl-3.5 pr-32 py-2.5 text-sm text-white placeholder-purple-200/35 uppercase font-mono font-bold"
               />
-              <div className="absolute right-1.5 flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => handleQuoteClick('USDT')}
-                  title="Котирування в /USDT"
-                  className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-[3px] transition-all cursor-pointer ${
-                    activeQuote === 'USDT'
-                      ? 'bg-violet-600/15 text-violet-700 border border-violet-600/35 dark:bg-[#c49bff]/25 dark:text-[#c49bff] dark:border-[#c49bff]/40 shadow-sm'
-                      : 'bg-purple-900/[0.05] text-purple-900/65 hover:text-purple-950 hover:bg-purple-900/[0.1] border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/60 dark:hover:text-white dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
-                  }`}
-                >
-                  /USDT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuoteClick('USDC')}
-                  title="Котирування в /USDC"
-                  className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-[3px] transition-all cursor-pointer ${
-                    activeQuote === 'USDC'
-                      ? 'bg-violet-600/15 text-violet-700 border border-violet-600/35 dark:bg-[#c49bff]/25 dark:text-[#c49bff] dark:border-[#c49bff]/40 shadow-sm'
-                      : 'bg-purple-900/[0.05] text-purple-900/65 hover:text-purple-950 hover:bg-purple-900/[0.1] border border-purple-500/15 dark:bg-white/[0.05] dark:text-purple-200/60 dark:hover:text-white dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
-                  }`}
-                >
-                  /USDC
-                </button>
-              </div>
+              <QuoteSwitcher
+                activeQuote={activeQuote}
+                onSelect={handleQuoteClick}
+                className="absolute right-1.5"
+              />
             </div>
           </div>
 

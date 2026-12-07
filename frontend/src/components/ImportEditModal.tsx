@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { TradePreviewItem, DepositPreviewItem, DirectionType, StatusType, MarketType } from '../types';
 import { GlassDateTimePicker } from './GlassDateTimePicker';
 import { GlassSelect } from './GlassSelect';
+import { QuoteSwitcher } from './QuoteSwitcher';
 import { toLocalInputValue, fromLocalInputToUtcIso } from '../utils/date';
 import {
   normalizeSymbolPair,
@@ -228,34 +229,13 @@ const TradeEditContent: React.FC<{
                   onChange={(e) => setSymbol(e.target.value)}
                   onBlur={handleSymbolBlur}
                   placeholder="напр. BTC/USDT, BTC/USDC, NVDA/USDT (IO)"
-                  className="glass-input w-full h-10 pl-3 pr-28 rounded-xl text-white font-mono uppercase font-bold text-xs"
+                  className="glass-input w-full h-10 pl-3 pr-32 rounded-xl text-white font-mono uppercase font-bold text-xs"
                 />
-                <div className="absolute right-1.5 flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleQuoteClick('USDT')}
-                    title="Котирування в /USDT"
-                    className={`inline-flex items-center justify-center h-5 px-2 rounded-lg text-[10px] font-mono font-semibold leading-none pt-[3px] transition-all ${
-                      activeQuote === 'USDT'
-                        ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                        : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
-                    }`}
-                  >
-                    /USDT
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuoteClick('USDC')}
-                    title="Котирування в /USDC"
-                    className={`inline-flex items-center justify-center h-5 px-2 rounded-lg text-[10px] font-mono font-semibold leading-none pt-[3px] transition-all ${
-                      activeQuote === 'USDC'
-                        ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                        : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
-                    }`}
-                  >
-                    /USDC
-                  </button>
-                </div>
+                <QuoteSwitcher
+                  activeQuote={activeQuote}
+                  onSelect={handleQuoteClick}
+                  className="absolute right-1.5"
+                />
               </div>
             </div>
             <div>

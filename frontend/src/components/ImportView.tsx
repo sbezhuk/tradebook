@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import { GlassSelect } from './GlassSelect';
 import { ImportEditModal } from './ImportEditModal';
+import { QuoteSwitcher } from './QuoteSwitcher';
 import { formatDisplayDateTime } from '../utils/date';
 import { changeSymbolQuote } from '../utils/symbol';
 import {
@@ -987,33 +988,13 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   {mode === 'trades' && (
                     <>
                       <div className="h-4 w-px bg-white/[0.1] hidden sm:block" />
-                      <div className="inline-flex items-center p-0.5 rounded-full bg-white/[0.03] border border-white/[0.08]">
-                        <span className="text-[11px] text-purple-200/50 px-1.5 font-mono">Пара:</span>
-                        <button
-                          type="button"
-                          onClick={() => handleSwitchAllQuotes('USDT')}
-                          title="Перемкнути всі прев'ю-угоди на /USDT"
-                          className={`inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-mono font-bold leading-none pt-[3px] transition-colors cursor-pointer ${
-                            importQuote === 'USDT'
-                              ? 'bg-[#c49bff]/25 text-[#c49bff]'
-                              : 'text-purple-200/60 hover:text-white'
-                          }`}
-                        >
-                          /USDT
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSwitchAllQuotes('USDC')}
-                          title="Перемкнути всі прев'ю-угоди на /USDC"
-                          className={`inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-mono font-bold leading-none pt-[3px] transition-colors cursor-pointer ${
-                            importQuote === 'USDC'
-                              ? 'bg-[#c49bff]/25 text-[#c49bff]'
-                              : 'text-purple-200/60 hover:text-white'
-                          }`}
-                        >
-                          /USDC
-                        </button>
-                      </div>
+                      <QuoteSwitcher
+                        activeQuote={importQuote}
+                        onSelect={handleSwitchAllQuotes}
+                        prefix="Пара:"
+                        titlePrefix="Перемкнути всі прев'ю-угоди на"
+                        className="rounded-xl"
+                      />
                     </>
                   )}
                 </div>

@@ -4,6 +4,7 @@ import type { TradePrefillData } from './PositionCalculatorView';
 import { api } from '../api/client';
 import { GlassSelect } from './GlassSelect';
 import { GlassDateTimePicker } from './GlassDateTimePicker';
+import { QuoteSwitcher } from './QuoteSwitcher';
 import { toLocalInputValue, fromLocalInputToUtcIso } from '../utils/date';
 import {
   normalizeSymbolPair,
@@ -547,35 +548,14 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     onChange={(e) => setSymbol(e.target.value)}
                     onBlur={handleSymbolBlur}
                     placeholder="Напр. BTC/USDT, BTC/USDC, NVDA/USDT (IO)"
-                    className="glass-input w-full rounded-xl pl-3.5 pr-28 py-2.5 text-sm text-white placeholder-purple-200/35 uppercase font-mono font-bold"
+                    className="glass-input w-full rounded-xl pl-3.5 pr-32 py-2.5 text-sm text-white placeholder-purple-200/35 uppercase font-mono font-bold"
                   />
-                  {/* Quick Quote Pills */}
-                  <div className="absolute right-1.5 flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleQuoteClick('USDT')}
-                      title="Котирування в /USDT"
-                      className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-[3px] transition-all ${
-                        activeQuote === 'USDT'
-                          ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                          : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
-                      }`}
-                    >
-                      /USDT
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuoteClick('USDC')}
-                      title="Котирування в /USDC"
-                      className={`inline-flex items-center justify-center h-6 px-2 rounded-lg text-[11px] font-mono font-semibold leading-none pt-[3px] transition-all ${
-                        activeQuote === 'USDC'
-                          ? 'bg-[#c49bff]/25 text-[#c49bff] border border-[#c49bff]/40 shadow-sm'
-                          : 'bg-white/[0.05] text-purple-200/60 hover:text-white hover:bg-white/[0.1] border border-white/[0.08]'
-                      }`}
-                    >
-                      /USDC
-                    </button>
-                  </div>
+                  {/* Quick Quote Switcher */}
+                  <QuoteSwitcher
+                    activeQuote={activeQuote}
+                    onSelect={handleQuoteClick}
+                    className="absolute right-1.5"
+                  />
                 </div>
                 <p className="text-[11px] text-purple-200/50 mt-1">
                   Обов'язковий формат пари: <span className="font-mono text-purple-200/75 font-semibold">n/USDT</span> або <span className="font-mono text-purple-200/75 font-semibold">n/USDC</span> (наприклад, <span className="font-mono text-purple-100">BTC/USDT</span> або <span className="font-mono text-purple-100">NVDA/USDT (IO)</span>)
