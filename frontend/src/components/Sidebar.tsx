@@ -18,10 +18,9 @@ import {
   Check,
   Settings2,
   CalendarDays,
-  Calculator,
 } from 'lucide-react';
 
-export type NavTab = 'overview' | 'trades' | 'calendar' | 'insights' | 'setups' | 'psychology' | 'calculator' | 'import';
+export type NavTab = 'overview' | 'trades' | 'calendar' | 'insights' | 'setups' | 'psychology' | 'import';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -109,7 +108,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Layers,
     },
     { id: 'psychology', label: 'Психологія', icon: ShieldCheck },
-    { id: 'calculator', label: 'Калькулятор', icon: Calculator },
     { id: 'import', label: 'Імпорт', icon: UploadCloud },
   ];
 

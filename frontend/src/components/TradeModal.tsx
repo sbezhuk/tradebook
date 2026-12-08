@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import type { Trade, TradeFormData, MarketType, DirectionType, StatusType, TradingAccount } from '../types';
-import type { TradePrefillData } from './PositionCalculatorView';
 import { api } from '../api/client';
 import { GlassSelect } from './GlassSelect';
 import { GlassDateTimePicker } from './GlassDateTimePicker';
@@ -33,7 +32,6 @@ interface TradeModalProps {
   onSave: (data: TradeFormData, id?: number) => Promise<void>;
   editTrade?: Trade | null;
   initialCloseMode?: boolean;
-  prefillData?: TradePrefillData | null;
   currentBalance?: number;
   accounts?: TradingAccount[];
   activeAccountId?: number | null;
@@ -56,7 +54,6 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   onSave,
   editTrade,
   initialCloseMode = false,
-  prefillData = null,
   currentBalance = 0,
   accounts = [],
   activeAccountId = null,
@@ -145,26 +142,18 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       setChartUrl(editTrade.chart_url || '');
     } else {
       setAccountId(defaultAccountId);
-      setSymbol(prefillData?.symbol ?? '');
-      setMarket(prefillData?.market ?? 'CRYPTO');
-      setDirection(prefillData?.direction ?? 'LONG');
+      setSymbol('');
+      setMarket('CRYPTO');
+      setDirection('LONG');
       setStatus('OPEN');
       const nowStr = toLocalInputValue(new Date());
       setEntryDate(nowStr);
       setExitDate('');
-      setEntryPrice(
-        prefillData?.entry_price !== undefined ? String(prefillData.entry_price) : ''
-      );
+      setEntryPrice('');
       setExitPrice('');
-      setQuantity(
-        prefillData?.quantity !== undefined ? String(prefillData.quantity) : '1'
-      );
-      setStopLoss(
-        prefillData?.stop_loss !== undefined ? String(prefillData.stop_loss) : ''
-      );
-      setTakeProfit(
-        prefillData?.take_profit !== undefined ? String(prefillData.take_profit) : ''
-      );
+      setQuantity('1');
+      setStopLoss('');
+      setTakeProfit('');
       setFees('0');
       setFunding('0');
       setTags('');
@@ -176,7 +165,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
     }
     setShowSizeCalc(false);
     setCalcBalance(currentBalance > 0 ? currentBalance.toFixed(2) : '10000');
-  }, [editTrade, initialCloseMode, isOpen, defaultAccountId, prefillData, currentBalance]);
+  }, [editTrade, initialCloseMode, isOpen, defaultAccountId, currentBalance]);
 
   const handleStatusChange = (nextStatus: StatusType) => {
     setStatus(nextStatus);
