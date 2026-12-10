@@ -15,6 +15,7 @@ import { ImportView } from './components/ImportView';
 import type { ImportMode } from './components/ImportView';
 import { DepositModal } from './components/DepositModal';
 import { AccountModal } from './components/AccountModal';
+import { DonateModal } from './components/DonateModal';
 import type {
   Trade,
   TradeFormData,
@@ -110,6 +111,7 @@ export const AppContent: React.FC = () => {
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
   const [activeAccountId, setActiveAccountId] = useState<number | null>(getInitialActiveAccountId);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
 
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
@@ -403,6 +405,7 @@ export const AppContent: React.FC = () => {
         totalDeposits={analytics?.total_deposits}
         overallDepositGrowthPct={analytics?.overall_deposit_growth_pct}
         onOpenDeposits={handleOpenDeposits}
+        onOpenDonate={() => setIsDonateModalOpen(true)}
         accounts={accounts}
         activeAccountId={activeAccountId}
         onSelectAccount={handleSelectAccount}
@@ -605,6 +608,12 @@ export const AppContent: React.FC = () => {
           onClearAccountTrades={handleClearAccountTrades}
         />
       )}
+
+      {/* Donate Modal */}
+      <DonateModal
+        isOpen={isDonateModalOpen}
+        onClose={() => setIsDonateModalOpen(false)}
+      />
     </div>
   );
 };

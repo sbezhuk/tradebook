@@ -18,6 +18,7 @@ import {
   Check,
   Settings2,
   CalendarDays,
+  Heart,
 } from 'lucide-react';
 
 export type NavTab = 'overview' | 'trades' | 'calendar' | 'insights' | 'setups' | 'psychology' | 'import';
@@ -31,6 +32,7 @@ interface SidebarProps {
   totalDeposits?: number;
   overallDepositGrowthPct?: number | null;
   onOpenDeposits?: () => void;
+  onOpenDonate?: () => void;
   accounts?: TradingAccount[];
   activeAccountId?: number | null;
   onSelectAccount?: (accountId: number | null) => void;
@@ -50,6 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   totalDeposits = 0,
   overallDepositGrowthPct = null,
   onOpenDeposits,
+  onOpenDonate,
   accounts = [],
   activeAccountId = null,
   onSelectAccount,
@@ -412,6 +415,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
 
+            {onOpenDonate && (
+              <button
+                type="button"
+                onClick={onOpenDonate}
+                title="Підтримати проєкт"
+                aria-label="Підтримати проєкт"
+                className="w-11 h-11 rounded-xl bg-white/[0.04] hover:bg-[#c49bff]/15 border border-white/[0.06] hover:border-[#c49bff]/30 text-purple-200/70 hover:text-[#c49bff] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Heart className="w-4 h-4" />
+              </button>
+            )}
+
             {user && (
               <div className="pt-2.5 border-t border-white/[0.06] w-full flex flex-col items-center gap-2">
                 <div
@@ -492,6 +507,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Donate CTA */}
+            {onOpenDonate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenDonate();
+                  onCloseMobile?.();
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-[#c49bff]/12 border border-white/[0.06] hover:border-[#c49bff]/30 text-purple-200/75 hover:text-white text-xs font-medium flex items-center justify-between transition-all cursor-pointer group"
+              >
+                <span className="flex items-center gap-2">
+                  <Heart className="w-3.5 h-3.5 text-[#c49bff] group-hover:fill-[#c49bff]/30 transition-colors" />
+                  <span>Підтримати проєкт</span>
+                </span>
+                <span className="text-[10px] font-mono text-[#c49bff]/80">EVM</span>
+              </button>
+            )}
 
             {/* User Footer */}
             {user && (
