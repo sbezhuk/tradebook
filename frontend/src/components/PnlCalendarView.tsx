@@ -738,7 +738,9 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                           : 'bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.05] text-purple-200/70 hover:text-white'
                       }`}
                     >
-                      <span>{m.label.split(' ')[0]}</span>
+                      <span>
+                        {MONTHS_NOMINATIVE[Number(m.month.split('-')[1]) - 1] ?? m.label.split(' ')[0]}
+                      </span>
                       <span
                         className={`font-mono text-[11px] font-semibold ${
                           m.total_pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'

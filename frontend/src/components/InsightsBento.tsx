@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import type { AnalyticsData, BreakdownItem, DailyActivityItem } from '../types';
 import { OverallCapitalStrip } from './OverallCapitalStrip';
 import { useLanguage } from '../context/LanguageContext';
+import { formatMonthLabel } from '../utils/date';
 import { CalendarDays } from 'lucide-react';
 import {
   AreaChart,
@@ -136,7 +137,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
   defaultSubTab = 'bento',
   onGoToCalendar,
 }) => {
-  const { tr, dateLocale } = useLanguage();
+  const { tr, dateLocale, lang } = useLanguage();
   const resolvedPageTitle = pageTitle ?? tr('Аналітика', 'Analytics');
   const resolvedPageSubtitle =
     pageSubtitle ??
@@ -241,7 +242,9 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
   } = analytics;
 
   const activeMonthObj = available_months.find((m) => m.month === selectedMonth);
-  const periodLabel = activeMonthObj ? activeMonthObj.label : tr('Весь час', 'All time');
+  const periodLabel = activeMonthObj
+    ? formatMonthLabel(activeMonthObj.month, activeMonthObj.label, lang)
+    : tr('Весь час', 'All time');
   const isOverallPositive = overall_total_pnl >= 0;
   const isPeriodPositive = summary.total_pnl >= 0;
 
@@ -309,7 +312,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                       : 'bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] text-purple-200/75 hover:text-white'
                   }`}
                 >
-                  <span>{m.label}</span>
+                  <span>{formatMonthLabel(m.month, m.label, lang)}</span>
                   <span
                     className={`font-mono text-[11px] ${
                       isActive
@@ -859,7 +862,12 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
               <div className="space-y-6">
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={[...available_months].reverse()}>
+                    <BarChart
+                      data={[...available_months].reverse().map((m) => ({
+                        ...m,
+                        label: formatMonthLabel(m.month, m.label, lang),
+                      }))}
+                    >
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
                       <XAxis
                         dataKey="label"
@@ -921,7 +929,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                             }`}
                           >
                             <td className="py-3.5 px-3 font-semibold text-white flex items-center gap-2">
-                              <span>{m.label}</span>
+                              <span>{formatMonthLabel(m.month, m.label, lang)}</span>
                               {isSelected && (
                                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#c49bff]/20 text-[#d8b4fe] border border-[#c49bff]/30">
                                   {tr('Активний', 'Active')}

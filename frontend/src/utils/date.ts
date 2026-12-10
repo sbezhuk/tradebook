@@ -70,3 +70,21 @@ export const formatDisplayDateTime = (
   const min = pad2(d.getMinutes());
   return `${dd}.${mm}, ${hh}:${min}`;
 };
+
+/**
+ * Formats a YYYY-MM month key into localized "Month YYYY" (e.g. "December 2026" in EN,
+ * or falls back to backend Ukrainian label in UK).
+ */
+export const formatMonthLabel = (
+  monthStr: string,
+  fallbackLabel: string,
+  lang: 'uk' | 'en'
+): string => {
+  if (lang !== 'en') return fallbackLabel;
+  const parts = monthStr.split('-');
+  if (parts.length !== 2) return fallbackLabel;
+  const y = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return fallbackLabel;
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+};
