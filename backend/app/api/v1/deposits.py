@@ -36,6 +36,8 @@ def _normalize_utc_naive(dt: datetime) -> datetime:
 @router.get("", response_model=DepositListResponse)
 def list_deposits(
     account_id: Optional[int] = Query(None, description="Фільтр за торговим акаунтом"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -45,16 +47,17 @@ def list_deposits(
     if valid_account_id is not None:
         query = query.filter(Deposit.account_id == valid_account_id)
 
-    items = query.order_by(Deposit.deposit_date.desc(), Deposit.id.desc()).all()
-    total_amount = round(sum(d.amount for d in items), 2)
-    total_deposited = round(sum(d.amount for d in items if d.amount > 0), 2)
-    total_withdrawn = round(abs(sum(d.amount for d in items if d.amount < 0)), 2)
+    all_items = query.order_by(Deposit.deposit_date.desc(), Deposit.id.desc()).all()
+    total_amount = round(sum(d.amount for d in all_items), 2)
+    total_deposited = round(sum(d.amount for d in all_items if d.amount > 0), 2)
+    total_withdrawn = round(abs(sum(d.amount for d in all_items if d.amount < 0)), 2)
+    items = all_items[skip : skip + limit]
     return DepositListResponse(
         items=items,
         total_amount=total_amount,
         total_deposited=total_deposited,
         total_withdrawn=total_withdrawn,
-        count=len(items),
+        count=len(all_items),
     )
 
 

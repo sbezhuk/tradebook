@@ -56,15 +56,19 @@ def _build_account_response(
 
 @router.get("", response_model=AccountListResponse)
 def list_accounts(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     ensure_user_default_account(db, current_user.id)
 
+    query = db.query(TradingAccount).filter(TradingAccount.user_id == current_user.id)
+    total = query.count()
     accounts = (
-        db.query(TradingAccount)
-        .filter(TradingAccount.user_id == current_user.id)
-        .order_by(TradingAccount.is_default.desc(), TradingAccount.id.asc())
+        query.order_by(TradingAccount.is_default.desc(), TradingAccount.id.asc())
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 
@@ -82,7 +86,7 @@ def list_accounts(
         _build_account_response(acc, trades_by_acc[acc.id], deposits_by_acc[acc.id])
         for acc in accounts
     ]
-    return AccountListResponse(items=items, total=len(items))
+    return AccountListResponse(items=items, total=total)
 
 
 @router.post("", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
