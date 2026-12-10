@@ -41,15 +41,15 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#07040e]/80 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="glass-card relative w-full max-w-md rounded-3xl p-6 border border-white/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+        className="glass-popover relative w-full max-w-md rounded-3xl p-6 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Subtle ambient glow */}
-        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-44 rounded-full bg-[#c49bff]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-44 rounded-full bg-[#c49bff]/15 blur-3xl" />
 
         {/* Header */}
         <div className="relative flex items-start justify-between gap-3">
@@ -106,18 +106,18 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
         </div>
 
         {/* Wallet Address + Copy */}
-        <div className="relative mt-4 p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] space-y-2.5">
+        <div className="relative mt-4 glass-card-subtle p-3.5 rounded-2xl space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-purple-200/50">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-purple-200/60">
               EVM-адреса
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400/90 font-medium">
+            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-500 font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>EVM-сумісна</span>
             </span>
           </div>
 
-          <div className="font-mono text-xs sm:text-[13px] leading-relaxed break-all select-all bg-black/25 rounded-xl px-3 py-2.5 border border-white/[0.05]">
+          <div className="font-mono text-xs sm:text-[13px] leading-relaxed break-all select-all bg-white/[0.04] rounded-xl px-3 py-2.5 border border-white/[0.08]">
             <span className="text-white font-semibold">{prefix}</span>
             <span className="text-purple-200/60">{middle}</span>
             <span className="text-white font-semibold">{suffix}</span>
@@ -128,8 +128,8 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
             onClick={handleCopy}
             className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
               copied
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
-                : 'bg-[#c49bff] hover:bg-[#d1b2ff] text-[#130b24] shadow-[0_6px_24px_rgba(196,155,255,0.28)]'
+                ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/35'
+                : 'accent-pill'
             }`}
           >
             {copied ? (
