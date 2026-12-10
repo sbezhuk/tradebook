@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 export type QuoteCurrency = 'USDT' | 'USDC';
 
@@ -22,15 +23,17 @@ export const QuoteSwitcher: React.FC<QuoteSwitcherProps> = ({
   onSelect,
   prefix,
   size = 'sm',
-  titlePrefix = 'Котирування в',
+  titlePrefix,
   className = '',
 }) => {
+  const { tr } = useLanguage();
   const isCompact = size === 'sm';
+  const resolvedTitlePrefix = titlePrefix ?? tr('Котирування в', 'Quote in');
 
   return (
     <div
       role="group"
-      aria-label="Валюта котирування"
+      aria-label={tr('Валюта котирування', 'Quote currency')}
       className={`inline-flex items-center gap-0.5 p-0.5 rounded-lg border bg-purple-900/[0.04] border-purple-500/15 dark:bg-white/[0.04] dark:border-white/[0.08] ${className}`}
     >
       {prefix && (
@@ -46,7 +49,7 @@ export const QuoteSwitcher: React.FC<QuoteSwitcherProps> = ({
             type="button"
             onClick={() => onSelect(quote)}
             aria-pressed={isActive}
-            title={`${titlePrefix} /${quote}`}
+            title={`${resolvedTitlePrefix} /${quote}`}
             className={`inline-flex items-center justify-center font-mono font-semibold leading-none rounded-md transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-violet-500/60 dark:focus-visible:ring-[#c49bff]/60 ${
               isCompact ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5 text-[11px]'
             } ${

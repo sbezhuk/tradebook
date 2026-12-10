@@ -1,3 +1,4 @@
+import { trStatic } from '../context/LanguageContext';
 import type {
   AuthResponse,
   LoginResult,
@@ -59,11 +60,11 @@ class ApiClient {
     if (response.status === 401) {
       this.setToken(null);
       window.dispatchEvent(new Event('auth:unauthorized'));
-      throw new Error('Сесія завершилась. Будь ласка, увійдіть знову.');
+      throw new Error(trStatic('Сесія завершилась. Будь ласка, увійдіть знову.', 'Session expired. Please sign in again.'));
     }
 
     if (!response.ok) {
-      let errorMessage = 'Сталася помилка при запиті';
+      let errorMessage = trStatic('Сталася помилка при запиті', 'An error occurred during the request');
       try {
         const errorData = await response.json();
         errorMessage = errorData.detail || errorData.message || errorMessage;
@@ -264,7 +265,7 @@ class ApiClient {
     if (response.status === 401) {
       this.setToken(null);
       window.dispatchEvent(new Event('auth:unauthorized'));
-      throw new Error('Сесія завершилась. Будь ласка, увійдіть знову.');
+      throw new Error(trStatic('Сесія завершилась. Будь ласка, увійдіть знову.', 'Session expired. Please sign in again.'));
     }
 
     if (!response.ok) {
@@ -290,7 +291,7 @@ class ApiClient {
     return this.uploadFile<HyperliquidTradesPreviewResponse>(
       `/trades/import/hyperliquid/preview${qs}`,
       file,
-      'Не вдалося зчитати файл угод Hyperliquid'
+      trStatic('Не вдалося зчитати файл угод Hyperliquid', 'Failed to read Hyperliquid trades file')
     );
   }
 
@@ -319,7 +320,7 @@ class ApiClient {
     return this.uploadFile<HyperliquidImportResponse>(
       `/trades/import/hyperliquid${qs}`,
       file,
-      'Не вдалося імпортувати файл Hyperliquid'
+      trStatic('Не вдалося імпортувати файл Hyperliquid', 'Failed to import Hyperliquid file')
     );
   }
 
@@ -335,7 +336,7 @@ class ApiClient {
     return this.uploadFile<HyperliquidDepositsPreviewResponse>(
       `/deposits/import/hyperliquid/preview${qs}`,
       file,
-      'Не вдалося зчитати файл депозитів Hyperliquid'
+      trStatic('Не вдалося зчитати файл депозитів Hyperliquid', 'Failed to read Hyperliquid deposits file')
     );
   }
 
@@ -362,7 +363,7 @@ class ApiClient {
     return this.uploadFile<HyperliquidDepositImportResponse>(
       `/deposits/import/hyperliquid${qs}`,
       file,
-      'Не вдалося імпортувати депозити з файлу Hyperliquid'
+      trStatic('Не вдалося імпортувати депозити з файлу Hyperliquid', 'Failed to import deposits from Hyperliquid file')
     );
   }
 
@@ -384,7 +385,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || 'Не вдалося завантажити зображення');
+      throw new Error(errorData.detail || trStatic('Не вдалося завантажити зображення', 'Failed to upload image'));
     }
 
     return response.json();

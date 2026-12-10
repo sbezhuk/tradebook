@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface GlassDateTimePickerProps {
   id?: string;
@@ -10,23 +11,6 @@ interface GlassDateTimePickerProps {
   placeholder?: string;
   allowClear?: boolean;
 }
-
-const UK_MONTHS = [
-  'Січень',
-  'Лютий',
-  'Березень',
-  'Квітень',
-  'Травень',
-  'Червень',
-  'Липень',
-  'Серпень',
-  'Вересень',
-  'Жовтень',
-  'Листопад',
-  'Грудень',
-];
-
-const UK_WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
@@ -67,9 +51,36 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
   value,
   onChange,
   disabled = false,
-  placeholder = 'Оберіть дату та час',
+  placeholder,
   allowClear = false,
 }) => {
+  const { tr } = useLanguage();
+  const resolvedPlaceholder = placeholder ?? tr('Оберіть дату та час', 'Select date and time');
+
+  const months = [
+    tr('Січень', 'January'),
+    tr('Лютий', 'February'),
+    tr('Березень', 'March'),
+    tr('Квітень', 'April'),
+    tr('Травень', 'May'),
+    tr('Червень', 'June'),
+    tr('Липень', 'July'),
+    tr('Серпень', 'August'),
+    tr('Вересень', 'September'),
+    tr('Жовтень', 'October'),
+    tr('Листопад', 'November'),
+    tr('Грудень', 'December'),
+  ];
+  const weekdays = [
+    tr('Пн', 'Mon'),
+    tr('Вт', 'Tue'),
+    tr('Ср', 'Wed'),
+    tr('Чт', 'Thu'),
+    tr('Пт', 'Fri'),
+    tr('Сб', 'Sat'),
+    tr('Нд', 'Sun'),
+  ];
+
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -271,7 +282,7 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
         } ${open ? 'border-[#c49bff]/60 ring-2 ring-[#c49bff]/20' : ''}`}
       >
         <span className={`truncate font-medium ${selectedDate ? 'text-white' : 'text-purple-200 opacity-50'}`}>
-          {selectedDate ? formatDisplayValue(selectedDate) : placeholder}
+          {selectedDate ? formatDisplayValue(selectedDate) : resolvedPlaceholder}
         </span>
         <Calendar
           className={`w-3.5 h-3.5 shrink-0 transition-colors ${
@@ -295,18 +306,18 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
                   <button
                     type="button"
                     onClick={handlePrevMonth}
-                    aria-label="Попередній місяць"
+                    aria-label={tr('Попередній місяць', 'Previous month')}
                     className="p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <div className="text-xs font-bold text-white tracking-tight">
-                    {UK_MONTHS[viewMonth]} {viewYear}
+                    {months[viewMonth]} {viewYear}
                   </div>
                   <button
                     type="button"
                     onClick={handleNextMonth}
-                    aria-label="Наступний місяць"
+                    aria-label={tr('Наступний місяць', 'Next month')}
                     className="p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -315,7 +326,7 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
 
                 {/* Weekdays */}
                 <div className="grid grid-cols-7 gap-1 mb-1">
-                  {UK_WEEKDAYS.map((wd) => (
+                  {weekdays.map((wd) => (
                     <div
                       key={wd}
                       className="text-center text-[10px] font-semibold uppercase tracking-wider text-purple-200 opacity-60 py-1"
@@ -357,7 +368,7 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-200 opacity-65 flex items-center gap-1">
                     <Clock className="w-3 h-3 text-[#c49bff]" />
-                    Час
+                    {tr('Час', 'Time')}
                   </span>
                   <span className="text-[11px] font-mono font-bold text-[#c49bff]">
                     {pad2(activeHour)}:{pad2(activeMinute)}
@@ -420,7 +431,7 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
                   onClick={handleSetNow}
                   className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#c49bff] bg-[#c49bff]/12 hover:bg-[#c49bff]/20 border border-[#c49bff]/25 transition-colors cursor-pointer"
                 >
-                  Зараз
+                  {tr('Зараз', 'Now')}
                 </button>
                 {allowClear && value && (
                   <button
@@ -430,7 +441,7 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
                       setOpen(false);
                     }}
                     className="p-1 rounded-lg text-purple-200 hover:text-rose-400 hover:bg-white/[0.08] transition-colors cursor-pointer"
-                    title="Очистити"
+                    title={tr('Очистити', 'Clear')}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -442,7 +453,7 @@ export const GlassDateTimePicker: React.FC<GlassDateTimePickerProps> = ({
                 onClick={() => setOpen(false)}
                 className="accent-pill px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
               >
-                Готово
+                {tr('Готово', 'Done')}
               </button>
             </div>
           </div>,

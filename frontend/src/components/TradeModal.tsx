@@ -5,6 +5,7 @@ import { GlassSelect } from './GlassSelect';
 import { GlassDateTimePicker } from './GlassDateTimePicker';
 import { QuoteSwitcher } from './QuoteSwitcher';
 import { toLocalInputValue, fromLocalInputToUtcIso } from '../utils/date';
+import { useLanguage } from '../context/LanguageContext';
 import {
   normalizeSymbolPair,
   changeSymbolQuote,
@@ -58,6 +59,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   accounts = [],
   activeAccountId = null,
 }) => {
+  const { tr } = useLanguage();
   const isEditing = !!editTrade;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -232,27 +234,37 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const validateStep1 = () => {
     const rawSym = symbol.trim();
     if (!rawSym) {
-      setError('Будь ласка, вкажіть торгову пару');
+      setError(tr('Будь ласка, вкажіть торгову пару', 'Please enter a trading pair'));
       return false;
     }
     const normalized = normalizeSymbolPair(rawSym, 'USDT');
     if (!isValidPair(normalized)) {
-      setError('Вкажіть коректну торгову пару (напр. BTC/USDT, BTC/USDC або NVDA/USDT (IO))');
+      setError(
+        tr(
+          'Вкажіть коректну торгову пару (напр. BTC/USDT, BTC/USDC або NVDA/USDT (IO))',
+          'Enter a valid trading pair (e.g., BTC/USDT, BTC/USDC, or NVDA/USDT (IO))'
+        )
+      );
       return false;
     }
     if (symbol !== normalized) {
       setSymbol(normalized);
     }
     if (!numEntry || numEntry <= 0) {
-      setError('Вкажіть коректну ціну входу');
+      setError(tr('Вкажіть коректну ціну входу', 'Enter a valid entry price'));
       return false;
     }
     if (!numQty || numQty <= 0) {
-      setError('Вкажіть коректний об’єм / кількість');
+      setError(tr('Вкажіть коректний об’єм / кількість', 'Enter a valid size / quantity'));
       return false;
     }
     if (status === 'CLOSED' && (!numExit || numExit <= 0)) {
-      setError('Для закритої угоди вкажіть ціну виходу (або змініть статус на «Відкрита»)');
+      setError(
+        tr(
+          'Для закритої угоди вкажіть ціну виходу (або змініть статус на «Відкрита»)',
+          'Enter an exit price for a closed trade (or change status to "Open")'
+        )
+      );
       return false;
     }
     setError(null);
@@ -285,7 +297,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       const res = await api.uploadImage(file);
       setChartUrl(res.url);
     } catch (err: any) {
-      setError(err.message || 'Не вдалося завантажити зображення');
+      setError(err.message || tr('Не вдалося завантажити зображення', 'Failed to upload image'));
     } finally {
       setUploading(false);
     }
@@ -309,7 +321,12 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
     const normalizedSymbol = normalizeSymbolPair(symbol.trim(), 'USDT');
     if (!isValidPair(normalizedSymbol)) {
-      setError('Вкажіть коректну торгову пару (напр. BTC/USDT, BTC/USDC або NVDA/USDT (IO))');
+      setError(
+        tr(
+          'Вкажіть коректну торгову пару (напр. BTC/USDT, BTC/USDC або NVDA/USDT (IO))',
+          'Enter a valid trading pair (e.g., BTC/USDT, BTC/USDC, or NVDA/USDT (IO))'
+        )
+      );
       return;
     }
 
@@ -346,16 +363,16 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       await onSave(payload, editTrade?.id);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Не вдалося зберегти угоду');
+      setError(err.message || tr('Не вдалося зберегти угоду', 'Failed to save trade'));
     } finally {
       setSaving(false);
     }
   };
 
   const stepsInfo = [
-    { num: 1 as const, label: 'Позиція та ціни' },
-    { num: 2 as const, label: 'Ризик і час' },
-    { num: 3 as const, label: 'Нотатки та графік' },
+    { num: 1 as const, label: tr('Позиція та ціни', 'Position & Prices') },
+    { num: 2 as const, label: tr('Ризик і час', 'Risk & Timing') },
+    { num: 3 as const, label: tr('Нотатки та графік', 'Notes & Chart') },
   ];
 
   return (
@@ -365,10 +382,10 @@ export const TradeModal: React.FC<TradeModalProps> = ({
         <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.07] bg-white/[0.02]">
           <div>
             <h2 className="text-base font-bold text-white tracking-tight">
-              {isEditing ? `Редагувати ${editTrade.symbol}` : 'Нова угода'}
+              {isEditing ? `${tr('Редагувати', 'Edit')} ${editTrade.symbol}` : tr('Нова угода', 'New Trade')}
             </h2>
             <p className="text-[11px] text-purple-200/50 mt-0.5">
-              Крок {step} з 3 — {stepsInfo[step - 1].label}
+              {tr('Крок', 'Step')} {step} {tr('з', 'of')} 3 — {stepsInfo[step - 1].label}
             </p>
           </div>
           <button
@@ -428,7 +445,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               {accounts.length > 1 && (
                 <div>
                   <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                    Торговий акаунт
+                    {tr('Торговий акаунт', 'Trading Account')}
                   </label>
                   <GlassSelect
                     variant="field"
@@ -445,7 +462,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               {/* Market, Direction, Status */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Ринок</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Ринок', 'Market')}</label>
                   <GlassSelect
                     variant="field"
                     value={market}
@@ -456,13 +473,13 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       { value: 'STOCKS', label: 'Stocks' },
                       { value: 'FUTURES', label: 'Futures' },
                       { value: 'COMMODITIES', label: 'Commodities' },
-                      { value: 'OTHER', label: 'Інше' },
+                      { value: 'OTHER', label: tr('Інше', 'Other') },
                     ]}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Сторона</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Сторона', 'Side')}</label>
                   <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
                     <button
                       type="button"
@@ -490,15 +507,15 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Статус</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Статус', 'Status')}</label>
                   <GlassSelect
                     variant="field"
                     value={status}
                     onChange={(val) => handleStatusChange(val as StatusType)}
                     options={[
-                      { value: 'OPEN', label: 'Відкрита (в процесі)' },
-                      { value: 'CLOSED', label: 'Закрита' },
-                      { value: 'CANCELLED', label: 'Скасована' },
+                      { value: 'OPEN', label: tr('Відкрита (в процесі)', 'Open (in progress)') },
+                      { value: 'CLOSED', label: tr('Закрита', 'Closed') },
+                      { value: 'CANCELLED', label: tr('Скасована', 'Cancelled') },
                     ]}
                   />
                 </div>
@@ -508,10 +525,10 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-xs font-medium text-purple-200/70">Торгова пара *</label>
+                    <label className="text-xs font-medium text-purple-200/70">{tr('Торгова пара *', 'Trading Pair *')}</label>
                     {isValidPair(symbol) && (
                       <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded-full font-mono">
-                        <Check className="w-2.5 h-2.5" /> пара
+                        <Check className="w-2.5 h-2.5" /> {tr('пара', 'pair')}
                       </span>
                     )}
                   </div>
@@ -536,7 +553,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     value={symbol}
                     onChange={(e) => setSymbol(e.target.value)}
                     onBlur={handleSymbolBlur}
-                    placeholder="Напр. BTC/USDT, BTC/USDC, NVDA/USDT (IO)"
+                    placeholder={tr('Напр. BTC/USDT, BTC/USDC, NVDA/USDT (IO)', 'e.g., BTC/USDT, BTC/USDC, NVDA/USDT (IO)')}
                     className="glass-input w-full rounded-xl pl-3.5 pr-32 py-2.5 text-sm text-white placeholder-purple-200/35 uppercase font-mono font-bold"
                   />
                   {/* Quick Quote Switcher */}
@@ -547,7 +564,12 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   />
                 </div>
                 <p className="text-[11px] text-purple-200/50 mt-1">
-                  Обов'язковий формат пари: <span className="font-mono text-purple-200/75 font-semibold">n/USDT</span> або <span className="font-mono text-purple-200/75 font-semibold">n/USDC</span> (наприклад, <span className="font-mono text-purple-100">BTC/USDT</span> або <span className="font-mono text-purple-100">NVDA/USDT (IO)</span>)
+                  {tr("Обов'язковий формат пари:", 'Required pair format:')}{' '}
+                  <span className="font-mono text-purple-200/75 font-semibold">n/USDT</span> {tr('або', 'or')}{' '}
+                  <span className="font-mono text-purple-200/75 font-semibold">n/USDC</span>{' '}
+                  {tr('(наприклад,', '(e.g.,')}{' '}
+                  <span className="font-mono text-purple-100">BTC/USDT</span> {tr('або', 'or')}{' '}
+                  <span className="font-mono text-purple-100">NVDA/USDT (IO)</span>)
                 </p>
               </div>
 
@@ -556,7 +578,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 <div>
                   <div className="flex items-center justify-between gap-1.5 mb-1.5">
                     <label className="text-xs font-medium text-purple-200/70 whitespace-nowrap">
-                      Об'єм *
+                      {tr("Об'єм *", 'Size *')}
                     </label>
                     <button
                       type="button"
@@ -566,10 +588,10 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                           ? 'bg-[#c49bff]/20 text-[#c49bff] border-[#c49bff]/40'
                           : 'bg-white/[0.04] text-purple-200/65 hover:text-[#c49bff] border-white/[0.08]'
                       }`}
-                      title="Розрахувати об'єм за ризиком"
+                      title={tr("Розрахувати об'єм за ризиком", 'Calculate size by risk')}
                     >
                       <Calculator className="w-2.5 h-2.5 shrink-0" />
-                      <span>По ризику</span>
+                      <span>{tr('По ризику', 'By risk')}</span>
                     </button>
                   </div>
                   <input
@@ -584,7 +606,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Ціна входу *</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Ціна входу *', 'Entry Price *')}</label>
                   <input
                     type="number"
                     step="any"
@@ -598,7 +620,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                    Ціна виходу {status === 'CLOSED' ? '*' : ''}
+                    {tr('Ціна виходу', 'Exit Price')} {status === 'CLOSED' ? '*' : ''}
                   </label>
                   <input
                     type="number"
@@ -608,9 +630,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     onChange={(e) => setExitPrice(e.target.value)}
                     placeholder={
                       status === 'OPEN'
-                        ? 'В процесі'
+                        ? tr('В процесі', 'In progress')
                         : status === 'CANCELLED'
-                        ? 'Скасована'
+                        ? tr('Скасована', 'Cancelled')
                         : '68000'
                     }
                     className="glass-input w-full rounded-xl px-3 py-2.5 text-sm text-white font-mono disabled:opacity-40"
@@ -623,7 +645,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#c49bff] flex items-center gap-1.5">
                       <Calculator className="w-3.5 h-3.5" />
-                      <span>Швидкий розрахунок об’єму позиції</span>
+                      <span>{tr('Швидкий розрахунок об’єму позиції', 'Quick Position Size Calculator')}</span>
                     </span>
                     <div className="flex items-center gap-1">
                       {[0.5, 1, 2].map((pct) => (
@@ -645,7 +667,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
                   <div className="grid grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[10px] text-purple-200/60 mb-1">Баланс ($)</label>
+                      <label className="block text-[10px] text-purple-200/60 mb-1">{tr('Баланс ($)', 'Balance ($)')}</label>
                       <input
                         type="number"
                         step="any"
@@ -656,7 +678,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-purple-200/60 mb-1">Ризик (%)</label>
+                      <label className="block text-[10px] text-purple-200/60 mb-1">{tr('Ризик (%)', 'Risk (%)')}</label>
                       <input
                         type="number"
                         step="any"
@@ -703,20 +725,20 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06] text-[11px]">
                         <div className="flex items-center gap-3 font-mono">
                           <span className="text-purple-200/60">
-                            Ризик: <strong className="text-rose-400">${riskUsd.toFixed(2)}</strong>
+                            {tr('Ризик:', 'Risk:')} <strong className="text-rose-400">${riskUsd.toFixed(2)}</strong>
                           </span>
                           {slValid ? (
                             <>
                               <span className="text-purple-200/60">
-                                Об’єм: <strong className="text-white">{formattedQty}</strong>
+                                {tr('Об’єм:', 'Size:')} <strong className="text-white">{formattedQty}</strong>
                               </span>
                               <span className="text-purple-200/60">
-                                Сума: <strong className="text-[#c49bff]">${(qty * numEntry).toFixed(0)}</strong>
+                                {tr('Сума:', 'Notional:')} <strong className="text-[#c49bff]">${(qty * numEntry).toFixed(0)}</strong>
                               </span>
                             </>
                           ) : (
                             <span className="text-amber-300/80 font-sans">
-                              Вкажіть коректні ціну входу та Stop Loss
+                              {tr('Вкажіть коректні ціну входу та Stop Loss', 'Enter valid entry price and Stop Loss')}
                             </span>
                           )}
                         </div>
@@ -729,7 +751,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                           }}
                           className="px-3 py-1 rounded-lg bg-[#c49bff] text-[#110820] font-semibold text-[11px] disabled:opacity-40 cursor-pointer"
                         >
-                          Застосувати
+                          {tr('Застосувати', 'Apply')}
                         </button>
                       </div>
                     );
@@ -741,7 +763,10 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 <div className="p-3 rounded-2xl bg-[#c49bff]/10 border border-[#c49bff]/25 text-[11px] text-purple-100/85 flex items-center space-x-2">
                   <Clock className="w-3.5 h-3.5 text-[#c49bff] shrink-0" />
                   <span>
-                    Угода зберігається як активна (в процесі) — ціну та час виходу заповните при закритті.
+                    {tr(
+                      'Угода зберігається як активна (в процесі) — ціну та час виходу заповните при закритті.',
+                      'Trade is saved as active (open) — you can fill in exit price and time when closing.'
+                    )}
                   </span>
                 </div>
               )}
@@ -751,7 +776,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between text-xs">
                   <div className="flex items-center space-x-2 text-purple-200/65">
                     <Calculator className="w-4 h-4 text-[#c49bff]" />
-                    <span>Попередній результат:</span>
+                    <span>{tr('Попередній результат:', 'Estimated Result:')}</span>
                   </div>
                   <div className="flex items-center space-x-4 font-mono font-bold">
                     <span className={livePnl >= 0 ? 'text-[#c49bff]' : 'text-rose-400'}>
@@ -795,7 +820,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Комісія ($)</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Комісія ($)', 'Fee ($)')}</label>
                   <input
                     type="number"
                     step="any"
@@ -808,7 +833,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium text-purple-200/70 mb-1.5 flex items-center justify-between">
-                    <span>Фандінг ($)</span>
+                    <span>{tr('Фандінг ($)', 'Funding ($)')}</span>
                     <span className="text-[10px] text-purple-200/40">+/-</span>
                   </label>
                   <input
@@ -825,7 +850,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               {/* R:R live indicator */}
               {liveRR !== null && (
                 <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between text-xs">
-                  <span className="text-purple-200/60">Реалізований Risk / Reward (R-Multiple):</span>
+                  <span className="text-purple-200/60">{tr('Реалізований Risk / Reward (R-Multiple):', 'Realized Risk / Reward (R-Multiple):')}</span>
                   <span className={`font-mono font-bold ${liveRR >= 0 ? 'text-[#c49bff]' : 'text-rose-400'}`}>
                     {liveRR > 0 ? `+${liveRR}R` : `${liveRR}R`}
                   </span>
@@ -839,13 +864,13 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     className="block text-xs font-medium text-purple-200/70 mb-1.5 flex items-center space-x-1.5 cursor-pointer"
                   >
                     <Clock className="w-3.5 h-3.5 text-[#c49bff]" />
-                    <span>Час відкриття</span>
+                    <span>{tr('Час відкриття', 'Entry Time')}</span>
                   </label>
                   <GlassDateTimePicker
                     id="trade-entry-date"
                     value={entryDate}
                     onChange={setEntryDate}
-                    placeholder="Оберіть дату та час"
+                    placeholder={tr('Оберіть дату та час', 'Select date and time')}
                   />
                 </div>
 
@@ -855,7 +880,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     className="block text-xs font-medium text-purple-200/70 mb-1.5 flex items-center space-x-1.5 cursor-pointer"
                   >
                     <Clock className="w-3.5 h-3.5 text-[#c49bff]" />
-                    <span>Час закриття</span>
+                    <span>{tr('Час закриття', 'Exit Time')}</span>
                   </label>
                   <GlassDateTimePicker
                     id="trade-exit-date"
@@ -863,7 +888,11 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     value={exitDate}
                     onChange={setExitDate}
                     allowClear
-                    placeholder={status === 'CLOSED' ? 'Оберіть дату та час' : 'Лише для закритої угоди'}
+                    placeholder={
+                      status === 'CLOSED'
+                        ? tr('Оберіть дату та час', 'Select date and time')
+                        : tr('Лише для закритої угоди', 'Closed trades only')
+                    }
                   />
                 </div>
               </div>
@@ -877,7 +906,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               <div>
                 <label className="block text-xs font-medium text-purple-200/70 mb-1.5 flex items-center space-x-1.5">
                   <TagIcon className="w-3.5 h-3.5 text-[#c49bff]" />
-                  <span>Теги / Сетапи</span>
+                  <span>{tr('Теги / Сетапи', 'Tags / Setups')}</span>
                 </label>
                 <input
                   type="text"
@@ -913,22 +942,22 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               {/* Setup & Post-trade notes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Причини входу (Сетап)</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Причини входу (Сетап)', 'Entry Reasons (Setup)')}</label>
                   <textarea
                     rows={3}
                     value={setupNotes}
                     onChange={(e) => setSetupNotes(e.target.value)}
-                    placeholder="Рівень, об'єми, ліквідність..."
+                    placeholder={tr("Рівень, об'єми, ліквідність...", 'Levels, volume, liquidity...')}
                     className="glass-input w-full rounded-xl p-2.5 text-xs text-white placeholder-purple-200/35"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Ретроспектива та висновки</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Ретроспектива та висновки', 'Review & Takeaways')}</label>
                   <textarea
                     rows={3}
                     value={postTradeNotes}
                     onChange={(e) => setPostTradeNotes(e.target.value)}
-                    placeholder="Помилки, емоції, уроки..."
+                    placeholder={tr('Помилки, емоції, уроки...', 'Mistakes, emotions, lessons...')}
                     className="glass-input w-full rounded-xl p-2.5 text-xs text-white placeholder-purple-200/35"
                   />
                 </div>
@@ -949,7 +978,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     ) : (
                       <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
                     )}
-                    <span>Дотримався правил плану</span>
+                    <span>{tr('Дотримався правил плану', 'Followed plan rules')}</span>
                   </span>
                 </label>
 
@@ -977,19 +1006,19 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               <div>
                 <label className="block text-xs font-medium text-purple-200/70 mb-1.5 flex items-center space-x-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-[#c49bff]" />
-                  <span>Графік / Скріншот</span>
+                  <span>{tr('Графік / Скріншот', 'Chart / Screenshot')}</span>
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={chartUrl}
                     onChange={(e) => setChartUrl(e.target.value)}
-                    placeholder="Посилання на TradingView або файл"
+                    placeholder={tr('Посилання на TradingView або файл', 'TradingView link or file')}
                     className="glass-input flex-1 rounded-xl px-3 py-2 text-xs text-white placeholder-purple-200/35"
                   />
                   <label className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.1] text-purple-100 rounded-xl text-xs font-medium cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{uploading ? '...' : 'Файл'}</span>
+                    <span>{uploading ? '...' : tr('Файл', 'File')}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1001,7 +1030,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </div>
                 {chartUrl && (
                   <div className="mt-1.5 text-[11px] text-[#c49bff] truncate">
-                    Прикріплено: {chartUrl}
+                    {tr('Прикріплено:', 'Attached:')} {chartUrl}
                   </div>
                 )}
               </div>
@@ -1018,7 +1047,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   onClick={onClose}
                   className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-purple-200/75 hover:text-white text-xs font-medium transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer"
                 >
-                  Скасувати
+                  {tr('Скасувати', 'Cancel')}
                 </button>
               ) : (
                 <button
@@ -1030,7 +1059,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   className="h-9 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-purple-200/80 hover:text-white text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Назад</span>
+                  <span>{tr('Назад', 'Back')}</span>
                 </button>
               )}
             </div>
@@ -1043,14 +1072,14 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     disabled={saving}
                     onClick={() => handleSaveSubmit()}
                     className="h-9 sm:h-10 px-3 sm:px-4 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-100 hover:text-white text-xs font-medium transition-colors disabled:opacity-50 whitespace-nowrap flex items-center justify-center cursor-pointer"
-                    title="Зберегти угоду без заповнення наступних кроків"
+                    title={tr('Зберегти угоду без заповнення наступних кроків', 'Save trade without filling remaining steps')}
                   >
                     {saving ? (
-                      'Збереження...'
+                      tr('Збереження...', 'Saving...')
                     ) : (
                       <>
-                        <span>Зберегти</span>
-                        <span className="hidden sm:inline">&nbsp;зараз</span>
+                        <span>{tr('Зберегти', 'Save')}</span>
+                        <span className="hidden sm:inline">&nbsp;{tr('зараз', 'now')}</span>
                       </>
                     )}
                   </button>
@@ -1059,7 +1088,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     onClick={handleNext}
                     className="accent-pill h-9 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer"
                   >
-                    <span>Далі</span>
+                    <span>{tr('Далі', 'Next')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </>
@@ -1071,7 +1100,11 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   disabled={saving}
                   className="accent-pill h-9 sm:h-10 px-5 sm:px-6 rounded-full text-xs font-bold disabled:opacity-50 whitespace-nowrap flex items-center justify-center cursor-pointer"
                 >
-                  {saving ? 'Збереження...' : isEditing ? 'Оновити угоду' : 'Зберегти угоду'}
+                  {saving
+                    ? tr('Збереження...', 'Saving...')
+                    : isEditing
+                    ? tr('Оновити угоду', 'Update Trade')
+                    : tr('Зберегти угоду', 'Save Trade')}
                 </button>
               )}
             </div>

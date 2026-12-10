@@ -12,6 +12,7 @@ import { ImportEditModal } from './ImportEditModal';
 import { QuoteSwitcher } from './QuoteSwitcher';
 import { formatDisplayDateTime } from '../utils/date';
 import { changeSymbolQuote } from '../utils/symbol';
+import { useLanguage } from '../context/LanguageContext';
 import {
   UploadCloud,
   FileSpreadsheet,
@@ -50,7 +51,9 @@ interface ImportViewProps {
   onExportCsv?: () => void;
 }
 
-const HYPERLIQUID_MODE_CONFIG: Record<
+const getHyperliquidModeConfig = (
+  tr: (uk: string, en: string) => string
+): Record<
   ImportMode,
   {
     tabLabel: string;
@@ -65,36 +68,52 @@ const HYPERLIQUID_MODE_CONFIG: Record<
     addedLabel: string;
     summaryLabel: string;
   }
-> = {
+> => ({
   trades: {
-    tabLabel: 'Угоди',
-    title: 'Імпорт угод з Hyperliquid',
-    subtitle: 'Попередній перегляд, коригування та вибіркове збереження угод',
-    fileTargetText: 'з угодами',
+    tabLabel: tr('Угоди', 'Trades'),
+    title: tr('Імпорт угод з Hyperliquid', 'Import Hyperliquid Trades'),
+    subtitle: tr(
+      'Попередній перегляд, коригування та вибіркове збереження угод',
+      'Preview, adjust, and selectively save trades'
+    ),
+    fileTargetText: tr('з угодами', 'with trades'),
     menuPath: 'Portfolio → Trade History → Export to CSV',
-    instructionsBody:
+    instructionsBody: tr(
       'Система прочитає CSV, зведе часткові ордери у завершені угоди та надасть вам можливість переглянути, відредагувати та обрати записи перед збереженням.',
-    readingText: 'Зчитування та аналіз ордерів з CSV...',
-    committingText: 'Збереження обраних угод у базу...',
-    successSubtitle: 'Ваші угоди та аналітика автоматично оновлені.',
-    addedLabel: 'Додано угод',
-    summaryLabel: 'Сума PnL',
+      'The system will read the CSV, aggregate partial fills into completed trades, and let you review, edit, and select records before saving.'
+    ),
+    readingText: tr('Зчитування та аналіз ордерів з CSV...', 'Reading and analyzing orders from CSV...'),
+    committingText: tr('Збереження обраних угод у базу...', 'Saving selected trades to database...'),
+    successSubtitle: tr(
+      'Ваші угоди та аналітика автоматично оновлені.',
+      'Your trades and analytics have been automatically updated.'
+    ),
+    addedLabel: tr('Додано угод', 'Trades added'),
+    summaryLabel: tr('Сума PnL', 'Total PnL'),
   },
   deposits: {
-    tabLabel: 'Депозити та виведення',
-    title: 'Імпорт депозитів з Hyperliquid',
-    subtitle: 'Попередній перегляд та вибіркове завантаження поповнень і переказів',
-    fileTargetText: 'із депозитами',
+    tabLabel: tr('Депозити та виведення', 'Deposits & Withdrawals'),
+    title: tr('Імпорт депозитів з Hyperliquid', 'Import Hyperliquid Deposits'),
+    subtitle: tr(
+      'Попередній перегляд та вибіркове завантаження поповнень і переказів',
+      'Preview and selectively import deposits and transfers'
+    ),
+    fileTargetText: tr('із депозитами', 'with deposits'),
     menuPath: 'Portfolio → Deposits and Withdrawals → Export to CSV',
-    instructionsBody:
+    instructionsBody: tr(
       'Система розпізнає поповнення, перекази та зняття з точними датами й сумами, щоб ви могли переглянути та внести корективи перед імпортом.',
-    readingText: 'Зчитування історії транзакцій з CSV...',
-    committingText: 'Збереження транзакцій у базу...',
-    successSubtitle: 'Ваш баланс та аналітика приросту депозиту автоматично оновлені.',
-    addedLabel: 'Додано записів',
-    summaryLabel: 'Сума депозиту',
+      'The system will detect deposits, transfers, and withdrawals with exact dates and amounts so you can review and adjust them before importing.'
+    ),
+    readingText: tr('Зчитування історії транзакцій з CSV...', 'Reading transaction history from CSV...'),
+    committingText: tr('Збереження транзакцій у базу...', 'Saving transactions to database...'),
+    successSubtitle: tr(
+      'Ваш баланс та аналітика приросту депозиту автоматично оновлені.',
+      'Your balance and deposit growth analytics have been automatically updated.'
+    ),
+    addedLabel: tr('Додано записів', 'Records added'),
+    summaryLabel: tr('Сума депозиту', 'Deposit amount'),
   },
-};
+});
 
 export const ImportView: React.FC<ImportViewProps> = ({
   mode,
@@ -107,6 +126,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   onOpenDeposits,
   onExportCsv,
 }) => {
+  const { tr, dateLocale } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<ImportPlatform>('hyperliquid');
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(
@@ -161,14 +181,14 @@ export const ImportView: React.FC<ImportViewProps> = ({
         }).formatToParts(new Date());
         const offsetPart = parts.find((p) => p.type === 'timeZoneName')?.value || '';
         const cleanOffset = offsetPart.replace('GMT', 'UTC');
-        const suffix = tz === detectedTimezone ? ' • Ваш пояс' : '';
+        const suffix = tz === detectedTimezone ? tr(' • Ваш пояс', ' • Your zone') : '';
         return `${tz} (${cleanOffset}${suffix})`;
       } catch {
         return tz;
       }
     };
     return unique.map((tz) => ({ value: tz, label: formatOffsetLabel(tz) }));
-  }, [detectedTimezone]);
+  }, [detectedTimezone, tr]);
 
   const handleSwitchAllQuotes = (newQuote: 'USDT' | 'USDC') => {
     setImportQuote(newQuote);
@@ -200,7 +220,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
   const [tradeResult, setTradeResult] = useState<HyperliquidImportResponse | null>(null);
   const [depositResult, setDepositResult] = useState<HyperliquidDepositImportResponse | null>(null);
 
-  const cfg = HYPERLIQUID_MODE_CONFIG[mode];
+  const hyperliquidModeConfig = useMemo(() => getHyperliquidModeConfig(tr), [tr]);
+  const cfg = hyperliquidModeConfig[mode];
   const finalResult = mode === 'trades' ? tradeResult : depositResult;
   const summaryValue =
     mode === 'trades'
@@ -244,7 +265,12 @@ export const ImportView: React.FC<ImportViewProps> = ({
   // Step 1: Read file and generate preview
   const handleReadFile = async (file: File, tzOverride?: string) => {
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError('Будь ласка, оберіть коректний .csv файл, експортований з Hyperliquid');
+      setError(
+        tr(
+          'Будь ласка, оберіть коректний .csv файл, експортований з Hyperliquid',
+          'Please select a valid .csv file exported from Hyperliquid'
+        )
+      );
       return;
     }
 
@@ -258,7 +284,9 @@ export const ImportView: React.FC<ImportViewProps> = ({
       if (mode === 'trades') {
         const previewRes = await api.previewHyperliquidCsv(file, resolvedTargetId, importQuote, tzToUse);
         if (previewRes.items.length === 0) {
-          throw new Error('У файлі не знайдено записів угод Hyperliquid');
+          throw new Error(
+            tr('У файлі не знайдено записів угод Hyperliquid', 'No Hyperliquid trade records found in the file')
+          );
         }
         setPreviewTrades(previewRes.items);
         // By default, select all non-duplicates; if all are duplicates, leave unselected
@@ -269,7 +297,12 @@ export const ImportView: React.FC<ImportViewProps> = ({
       } else {
         const previewRes = await api.previewHyperliquidDepositsCsv(file, resolvedTargetId, tzToUse);
         if (previewRes.items.length === 0) {
-          throw new Error('У файлі не знайдено записів депозитів Hyperliquid');
+          throw new Error(
+            tr(
+              'У файлі не знайдено записів депозитів Hyperliquid',
+              'No Hyperliquid deposit records found in the file'
+            )
+          );
         }
         setPreviewDeposits(previewRes.items);
         const defaultSelected = new Set(
@@ -279,7 +312,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
       }
       setStage('preview');
     } catch (err: any) {
-      setError(err.message || 'Помилка під час зчитування файлу');
+      setError(err.message || tr('Помилка під час зчитування файлу', 'Error reading file'));
       setStage('upload');
     } finally {
       setIsReading(false);
@@ -371,7 +404,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   // Step 2: Final Commit
   const handleCommit = async () => {
     if (selectedIds.size === 0) {
-      setError('Оберіть хоча б один запис для збереження');
+      setError(tr('Оберіть хоча б один запис для збереження', 'Select at least one record to save'));
       return;
     }
 
@@ -398,7 +431,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
       await onImportSuccess(mode);
       setStage('result');
     } catch (err: any) {
-      setError(err.message || 'Помилка під час збереження обраних записів');
+      setError(err.message || tr('Помилка під час збереження обраних записів', 'Error saving selected records'));
     } finally {
       setIsCommitting(false);
     }
@@ -466,9 +499,9 @@ export const ImportView: React.FC<ImportViewProps> = ({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Імпорт та експорт даних</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-white">{tr('Імпорт та експорт даних', 'Import & Export Data')}</h1>
           <p className="text-sm text-purple-200/50 mt-1">
-            Оберіть платформу, перегляньте дані перед додаванням, внесіть необхідні корективи та збережіть.
+            {tr('Оберіть платформу, перегляньте дані перед додаванням, внесіть необхідні корективи та збережіть.', 'Select a platform, preview data before adding, make any adjustments, and save.')}
           </p>
         </div>
 
@@ -479,7 +512,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
             className="h-9 self-start sm:self-auto inline-flex items-center space-x-2 px-4 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-100/85 hover:text-white text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5 text-[#c49bff]" />
-            <span>Експортувати угоди (CSV)</span>
+            <span>{tr('Експортувати угоди (CSV)', 'Export Trades (CSV)')}</span>
           </button>
         )}
       </div>
@@ -489,9 +522,9 @@ export const ImportView: React.FC<ImportViewProps> = ({
         <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-white">1. Оберіть платформу</h2>
+              <h2 className="text-sm font-semibold text-white">{tr('1. Оберіть платформу', '1. Select Platform')}</h2>
               <p className="text-xs text-purple-200/50 mt-0.5">
-                Кожна платформа має власний формат експорту та правила зведення угод.
+                {tr('Кожна платформа має власний формат експорту та правила зведення угод.', 'Each platform has its own export format and trade aggregation rules.')}
               </p>
             </div>
           </div>
@@ -518,11 +551,11 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   </div>
                 </div>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
-                  Доступно
+                  {tr('Доступно', 'Available')}
                 </span>
               </div>
               <p className="text-[11px] text-purple-200/60 leading-relaxed">
-                Імпорт історії угод та депозитів із CSV-файлів Hyperliquid з попереднім переглядом.
+                {tr('Імпорт історії угод та депозитів із CSV-файлів Hyperliquid з попереднім переглядом.', 'Import trade and deposit history from Hyperliquid CSV files with preview.')}
               </p>
             </button>
 
@@ -531,7 +564,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
               type="button"
               disabled
               aria-disabled="true"
-              title="Імпорт з OKX наразі в розробці"
+              title={tr('Імпорт з OKX наразі в розробці', 'OKX import is currently in development')}
               className="text-left p-4 rounded-2xl border border-dashed border-white/[0.1] bg-white/[0.015] opacity-55 cursor-not-allowed select-none"
             >
               <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -548,11 +581,11 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   </div>
                 </div>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-purple-200/60 border border-white/[0.08] shrink-0">
-                  Скоро
+                  {tr('Скоро', 'Soon')}
                 </span>
               </div>
               <p className="text-[11px] text-purple-200/50 leading-relaxed">
-                Імпорт угод та транзакцій з OKX ще готується і буде доступний у наступному оновленні.
+                {tr('Імпорт угод та транзакцій з OKX ще готується і буде доступний у наступному оновленні.', 'OKX trade and transaction import is in progress and will be available in a future update.')}
               </p>
             </button>
           </div>
@@ -586,7 +619,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   }`}
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span>{HYPERLIQUID_MODE_CONFIG.trades.tabLabel}</span>
+                  <span>{hyperliquidModeConfig.trades.tabLabel}</span>
                 </button>
                 <button
                   type="button"
@@ -598,7 +631,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   }`}
                 >
                   <Wallet className="w-3.5 h-3.5" />
-                  <span>{HYPERLIQUID_MODE_CONFIG.deposits.tabLabel}</span>
+                  <span>{hyperliquidModeConfig.deposits.tabLabel}</span>
                 </button>
               </div>
             )}
@@ -611,7 +644,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
               {accounts.length > 0 && (
                 <>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] text-purple-200/50 whitespace-nowrap">Акаунт</span>
+                    <span className="text-[11px] text-purple-200/50 whitespace-nowrap">{tr('Акаунт', 'Account')}</span>
                     <div className="w-44">
                       <GlassSelect
                         variant="pill"
@@ -641,7 +674,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
               {/* Timezone */}
               <div className="flex items-center gap-2 shrink-0">
                 <Clock className="w-3 h-3 text-purple-200/40 shrink-0" />
-                <span className="text-[11px] text-purple-200/50 whitespace-nowrap">Таймзона</span>
+                <span className="text-[11px] text-purple-200/50 whitespace-nowrap">{tr('Таймзона', 'Timezone')}</span>
                 <GlassSelect
                   variant="pill"
                   size="sm"
@@ -703,8 +736,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
             <>
               {/* Instructions — compact inline hint */}
               <div className="px-1 text-[11px] text-purple-200/50 leading-relaxed">
-                <span className="text-purple-200/70 font-medium">Як отримати файл:</span>{' '}
-                перейдіть у{' '}
+                <span className="text-purple-200/70 font-medium">{tr('Як отримати файл:', 'How to get the file:')}</span>{' '}
+                {tr('перейдіть у', 'go to')}{' '}
                 <span className="text-[#c49bff] font-medium">{cfg.menuPath}</span>.{' '}
                 {cfg.instructionsBody}
               </div>
@@ -747,10 +780,10 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       <UploadCloud className="w-6 h-6" />
                     </div>
                     <div className="text-sm font-semibold text-white">
-                      Натисніть або перетягніть <span className="text-[#c49bff]">CSV-файл</span> {cfg.fileTargetText} сюди
+                      {tr('Натисніть або перетягніть', 'Click or drag')} <span className="text-[#c49bff]">{tr('CSV-файл', 'CSV file')}</span> {cfg.fileTargetText} {tr('сюди', 'here')}
                     </div>
                     <div className="text-xs text-purple-200/45">
-                      Файл буде зчитано і відкрито у режимі попереднього перегляду для вашої перевірки
+                      {tr('Файл буде зчитано і відкрито у режимі попереднього перегляду для вашої перевірки', 'The file will be parsed and opened in preview mode for your review')}
                     </div>
                   </div>
                 )}
@@ -771,13 +804,13 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
-                      <span className="text-sm font-bold text-white">Попередній перегляд даних</span>
+                      <span className="text-sm font-bold text-white">{tr('Попередній перегляд даних', 'Data Preview')}</span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-purple-200/80 border border-white/[0.08]">
                         {sourceFileName}
                       </span>
                     </div>
                     <p className="text-xs text-purple-200/60 mt-0.5">
-                      Перегляньте записи, відредагуйте за потреби, позначте галочками потрібні та натисніть «Завершити імпорт».
+                      {tr('Перегляньте записи, відредагуйте за потреби, позначте галочками потрібні та натисніть «Завершити імпорт».', 'Review records, edit if needed, check the ones you want, and click "Complete Import".')}
                     </p>
                   </div>
                 </div>
@@ -801,7 +834,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                     className="px-3.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-purple-200/80 hover:text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Інший файл</span>
+                    <span>{tr('Інший файл', 'Other File')}</span>
                   </button>
 
                   <button
@@ -815,12 +848,12 @@ export const ImportView: React.FC<ImportViewProps> = ({
                     {isCommitting ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Збереження...</span>
+                        <span>{tr('Збереження...', 'Saving...')}</span>
                       </>
                     ) : (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        <span>Завершити імпорт ({selectedIds.size})</span>
+                        <span>{tr('Завершити імпорт', 'Complete Import')} ({selectedIds.size})</span>
                       </>
                     )}
                   </button>
@@ -830,25 +863,27 @@ export const ImportView: React.FC<ImportViewProps> = ({
               {/* Statistics Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.06]">
-                  <div className="text-[11px] text-purple-200/50">Зчитано з файлу</div>
+                  <div className="text-[11px] text-purple-200/50">{tr('Зчитано з файлу', 'Parsed from file')}</div>
                   <div className="text-lg font-bold font-mono text-white mt-0.5">
                     {mode === 'trades' ? previewTrades.length : previewDeposits.length}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.06]">
-                  <div className="text-[11px] text-purple-200/50">Обрано для додавання</div>
+                  <div className="text-[11px] text-purple-200/50">{tr('Обрано для додавання', 'Selected to add')}</div>
                   <div className="text-lg font-bold font-mono text-[#c49bff] mt-0.5">
                     {selectedIds.size}{' '}
                     <span className="text-xs text-purple-200/40 font-normal">
-                      з {mode === 'trades' ? previewTrades.length : previewDeposits.length}
+                      {tr('з', 'of')} {mode === 'trades' ? previewTrades.length : previewDeposits.length}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.06]">
                   <div className="text-[11px] text-purple-200/50">
-                    {mode === 'trades' ? 'Загальний PnL обраних' : 'Сума обраних операцій'}
+                    {mode === 'trades'
+                      ? tr('Загальний PnL обраних', 'Selected Total PnL')
+                      : tr('Сума обраних операцій', 'Selected Net Amount')}
                   </div>
                   <div
                     className={`text-lg font-bold font-mono mt-0.5 ${
@@ -872,7 +907,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.06]">
-                  <div className="text-[11px] text-purple-200/50">Дублікатів у базі</div>
+                  <div className="text-[11px] text-purple-200/50">{tr('Дублікатів у базі', 'Duplicates in DB')}</div>
                   <div
                     className={`text-lg font-bold font-mono mt-0.5 ${
                       totalDuplicatesCount > 0 ? 'text-amber-400' : 'text-purple-200/60'
@@ -892,7 +927,11 @@ export const ImportView: React.FC<ImportViewProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={mode === 'trades' ? 'Пошук монети або тегу...' : 'Пошук за описом...'}
+                    placeholder={
+                      mode === 'trades'
+                        ? tr('Пошук монети або тегу...', 'Search symbol or tag...')
+                        : tr('Пошук за описом...', 'Search by description...')
+                    }
                     className="w-full pl-9 pr-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.08] text-xs text-white placeholder-purple-200/40 outline-none focus:border-[#c49bff]"
                   />
                   {searchQuery && (
@@ -918,7 +957,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                           : 'text-purple-200/60 hover:text-white'
                       }`}
                     >
-                      Всі ({mode === 'trades' ? previewTrades.length : previewDeposits.length})
+                      {tr('Всі', 'All')} ({mode === 'trades' ? previewTrades.length : previewDeposits.length})
                     </button>
                     <button
                       type="button"
@@ -929,7 +968,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                           : 'text-purple-200/60 hover:text-white'
                       }`}
                     >
-                      Нові ({mode === 'trades' ? previewTrades.length - totalDuplicatesCount : previewDeposits.length - totalDuplicatesCount})
+                      {tr('Нові', 'New')} ({mode === 'trades' ? previewTrades.length - totalDuplicatesCount : previewDeposits.length - totalDuplicatesCount})
                     </button>
                     {totalDuplicatesCount > 0 && (
                       <button
@@ -941,7 +980,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                             : 'text-purple-200/60 hover:text-white'
                         }`}
                       >
-                        Дублікати ({totalDuplicatesCount})
+                        {tr('Дублікати', 'Duplicates')} ({totalDuplicatesCount})
                       </button>
                     )}
                   </div>
@@ -961,14 +1000,14 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       }
                       className="px-2.5 py-1 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[11px] text-purple-200/80 hover:text-white transition-colors cursor-pointer"
                     >
-                      Обрати всі
+                      {tr('Обрати всі', 'Select All')}
                     </button>
                     <button
                       type="button"
                       onClick={handleSelectOnlyNew}
                       className="px-2.5 py-1 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[11px] text-purple-200/80 hover:text-white transition-colors cursor-pointer"
                     >
-                      Лише нові
+                      {tr('Лише нові', 'Only New')}
                     </button>
                     <button
                       type="button"
@@ -981,7 +1020,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       }
                       className="px-2.5 py-1 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[11px] text-purple-200/80 hover:text-white transition-colors cursor-pointer"
                     >
-                      Зняти всі
+                      {tr('Зняти всі', 'Deselect All')}
                     </button>
                   </div>
 
@@ -991,8 +1030,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       <QuoteSwitcher
                         activeQuote={importQuote}
                         onSelect={handleSwitchAllQuotes}
-                        prefix="Пара:"
-                        titlePrefix="Перемкнути всі прев'ю-угоди на"
+                        prefix={tr('Пара:', 'Pair:')}
+                        titlePrefix={tr("Перемкнути всі прев'ю-угоди на", 'Switch all preview trades to')}
                         className="rounded-xl"
                       />
                     </>
@@ -1023,32 +1062,32 @@ export const ImportView: React.FC<ImportViewProps> = ({
                             className="rounded border-white/20 text-[#c49bff] focus:ring-0 cursor-pointer"
                           />
                         </th>
-                        <th className="py-3 px-3">Монета / Символ</th>
-                        <th className="py-3 px-3">Напрямок</th>
-                        <th className="py-3 px-3">Статус</th>
-                        <th className="py-3 px-3">Дата входу</th>
-                        <th className="py-3 px-3 text-right">Вхід ($)</th>
-                        <th className="py-3 px-3 text-right">Вихід ($)</th>
-                        <th className="py-3 px-3 text-right">Розмір</th>
-                        <th className="py-3 px-3 text-right">Комісії ($)</th>
+                        <th className="py-3 px-3">{tr('Монета / Символ', 'Coin / Symbol')}</th>
+                        <th className="py-3 px-3">{tr('Напрямок', 'Direction')}</th>
+                        <th className="py-3 px-3">{tr('Статус', 'Status')}</th>
+                        <th className="py-3 px-3">{tr('Дата входу', 'Entry Date')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Вхід ($)', 'Entry ($)')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Вихід ($)', 'Exit ($)')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Розмір', 'Size')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Комісії ($)', 'Fees ($)')}</th>
                         <th className="py-3 px-3 text-right">PnL ($)</th>
-                        <th className="py-3 px-3">Теги</th>
-                        <th className="py-3 px-3 text-center w-20">Дії</th>
+                        <th className="py-3 px-3">{tr('Теги', 'Tags')}</th>
+                        <th className="py-3 px-3 text-center w-20">{tr('Дії', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.04]">
                       {filteredTrades.length === 0 ? (
                         <tr>
                           <td colSpan={12} className="py-8 text-center text-purple-200/50">
-                            Записів не знайдено за заданими фільтрами
+                            {tr('Записів не знайдено за заданими фільтрами', 'No records match the current filters')}
                           </td>
                         </tr>
                       ) : (
-                        filteredTrades.map((tr) => {
-                          const isSelected = selectedIds.has(tr.temp_id);
+                        filteredTrades.map((trade) => {
+                          const isSelected = selectedIds.has(trade.temp_id);
                           return (
                             <tr
-                              key={tr.temp_id}
+                              key={trade.temp_id}
                               className={`transition-colors ${
                                 isSelected ? 'bg-white/[0.025]' : 'opacity-60 hover:opacity-100'
                               } hover:bg-white/[0.04]`}
@@ -1057,19 +1096,19 @@ export const ImportView: React.FC<ImportViewProps> = ({
                                 <input
                                   type="checkbox"
                                   checked={isSelected}
-                                  onChange={() => handleToggleRow(tr.temp_id)}
+                                  onChange={() => handleToggleRow(trade.temp_id)}
                                   className="rounded border-white/20 text-[#c49bff] focus:ring-0 cursor-pointer"
                                 />
                               </td>
                               <td className="py-3 px-3 font-bold font-mono text-white">
                                 <div className="flex items-center space-x-1.5">
-                                  <span>{tr.symbol}</span>
-                                  {tr.is_duplicate && (
+                                  <span>{trade.symbol}</span>
+                                  {trade.is_duplicate && (
                                     <span
-                                      title={tr.duplicate_reason || 'Вже в базі'}
+                                      title={trade.duplicate_reason || tr('Вже в базі', 'Already in DB')}
                                       className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 font-sans font-normal shrink-0"
                                     >
-                                      Дублікат
+                                      {tr('Дублікат', 'Duplicate')}
                                     </span>
                                   )}
                                 </div>
@@ -1077,56 +1116,56 @@ export const ImportView: React.FC<ImportViewProps> = ({
                               <td className="py-3 px-3">
                                 <span
                                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                                    tr.direction === 'LONG'
+                                    trade.direction === 'LONG'
                                       ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
                                       : 'bg-rose-500/15 text-rose-300 border border-rose-500/25'
                                   }`}
                                 >
-                                  {tr.direction === 'LONG' ? (
+                                  {trade.direction === 'LONG' ? (
                                     <ArrowUpRight className="w-3 h-3" />
                                   ) : (
                                     <ArrowDownLeft className="w-3 h-3" />
                                   )}
-                                  <span>{tr.direction}</span>
+                                  <span>{trade.direction}</span>
                                 </span>
                               </td>
                               <td className="py-3 px-3">
                                 <span
                                   className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                                    tr.status === 'CLOSED'
+                                    trade.status === 'CLOSED'
                                       ? 'bg-white/[0.06] text-purple-200/80'
                                       : 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
                                   }`}
                                 >
-                                  {tr.status}
+                                  {trade.status}
                                 </span>
                               </td>
                               <td className="py-3 px-3 text-purple-200/70 whitespace-nowrap">
-                                {formatDisplayDateTime(tr.entry_date)}
+                                {formatDisplayDateTime(trade.entry_date, true, dateLocale)}
                               </td>
                               <td className="py-3 px-3 text-right font-mono text-white">
-                                {tr.entry_price}
+                                {trade.entry_price}
                               </td>
                               <td className="py-3 px-3 text-right font-mono text-white">
-                                {tr.exit_price != null ? tr.exit_price : '—'}
+                                {trade.exit_price != null ? trade.exit_price : '—'}
                               </td>
                               <td className="py-3 px-3 text-right font-mono text-purple-200/80">
-                                {tr.quantity}
+                                {trade.quantity}
                               </td>
                               <td className="py-3 px-3 text-right font-mono text-purple-200/60">
-                                {tr.fees > 0 ? `$${tr.fees.toFixed(2)}` : '$0.00'}
+                                {trade.fees > 0 ? `$${trade.fees.toFixed(2)}` : '$0.00'}
                               </td>
                               <td className="py-3 px-3 text-right font-mono font-bold whitespace-nowrap">
-                                {tr.status === 'CLOSED' ? (
+                                {trade.status === 'CLOSED' ? (
                                   <span
                                     className={
-                                      tr.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                                      trade.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
                                     }
                                   >
-                                    {tr.pnl >= 0 ? '+' : '-'}${Math.abs(tr.pnl).toFixed(2)}{' '}
+                                    {trade.pnl >= 0 ? '+' : '-'}${Math.abs(trade.pnl).toFixed(2)}{' '}
                                     <span className="text-[10px] opacity-75">
-                                      ({tr.pnl_percentage >= 0 ? '+' : ''}
-                                      {tr.pnl_percentage.toFixed(1)}%)
+                                      ({trade.pnl_percentage >= 0 ? '+' : ''}
+                                      {trade.pnl_percentage.toFixed(1)}%)
                                     </span>
                                   </span>
                                 ) : (
@@ -1134,22 +1173,22 @@ export const ImportView: React.FC<ImportViewProps> = ({
                                 )}
                               </td>
                               <td className="py-3 px-3 text-purple-200/60 max-w-[120px] truncate">
-                                {tr.tags || '—'}
+                                {trade.tags || '—'}
                               </td>
                               <td className="py-3 px-3 text-center">
                                 <div className="inline-flex items-center space-x-1">
                                   <button
                                     type="button"
-                                    onClick={() => setEditingItem({ type: 'trade', item: tr })}
-                                    title="Редагувати параметри"
+                                    onClick={() => setEditingItem({ type: 'trade', item: trade })}
+                                    title={tr('Редагувати параметри', 'Edit parameters')}
                                     className="p-1 rounded-lg hover:bg-white/[0.08] text-purple-200/70 hover:text-white transition-colors cursor-pointer"
                                   >
                                     <Pencil className="w-3.5 h-3.5 text-[#c49bff]" />
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => handleDeletePreviewItem(tr.temp_id)}
-                                    title="Вилучити з перегляду"
+                                    onClick={() => handleDeletePreviewItem(trade.temp_id)}
+                                    title={tr('Вилучити з перегляду', 'Remove from preview')}
                                     className="p-1 rounded-lg hover:bg-rose-500/15 text-purple-200/60 hover:text-rose-300 transition-colors cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1183,19 +1222,19 @@ export const ImportView: React.FC<ImportViewProps> = ({
                             className="rounded border-white/20 text-[#c49bff] focus:ring-0 cursor-pointer"
                           />
                         </th>
-                        <th className="py-3 px-3">Тип операції</th>
-                        <th className="py-3 px-3">Дата та час</th>
-                        <th className="py-3 px-3 text-right">Сума ($)</th>
-                        <th className="py-3 px-3">Нотатка / Опис</th>
-                        <th className="py-3 px-3">Статус</th>
-                        <th className="py-3 px-3 text-center w-20">Дії</th>
+                        <th className="py-3 px-3">{tr('Тип операції', 'Type')}</th>
+                        <th className="py-3 px-3">{tr('Дата та час', 'Date & Time')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Сума ($)', 'Amount ($)')}</th>
+                        <th className="py-3 px-3">{tr('Нотатка / Опис', 'Note / Description')}</th>
+                        <th className="py-3 px-3">{tr('Статус', 'Status')}</th>
+                        <th className="py-3 px-3 text-center w-20">{tr('Дії', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.04]">
                       {filteredDeposits.length === 0 ? (
                         <tr>
                           <td colSpan={7} className="py-8 text-center text-purple-200/50">
-                            Транзакцій не знайдено за заданими фільтрами
+                            {tr('Транзакцій не знайдено за заданими фільтрами', 'No transactions match the current filters')}
                           </td>
                         </tr>
                       ) : (
@@ -1230,11 +1269,11 @@ export const ImportView: React.FC<ImportViewProps> = ({
                                   ) : (
                                     <ArrowUpRight className="w-3 h-3" />
                                   )}
-                                  <span>{!isWithdraw ? 'Поповнення' : 'Виведення'}</span>
+                                  <span>{!isWithdraw ? tr('Поповнення', 'Deposit') : tr('Виведення', 'Withdrawal')}</span>
                                 </span>
                               </td>
                               <td className="py-3 px-3 text-purple-200/70 whitespace-nowrap">
-                                {formatDisplayDateTime(dep.deposit_date)}
+                                {formatDisplayDateTime(dep.deposit_date, true, dateLocale)}
                               </td>
                               <td
                                 className={`py-3 px-3 text-right font-mono font-bold text-sm ${
@@ -1249,14 +1288,14 @@ export const ImportView: React.FC<ImportViewProps> = ({
                               <td className="py-3 px-3">
                                 {dep.is_duplicate ? (
                                   <span
-                                    title={dep.duplicate_reason || 'Вже є в базі'}
+                                    title={dep.duplicate_reason || tr('Вже є в базі', 'Already in DB')}
                                     className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25"
                                   >
-                                    Дублікат
+                                    {tr('Дублікат', 'Duplicate')}
                                   </span>
                                 ) : (
                                   <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                                    Новий
+                                    {tr('Новий', 'New')}
                                   </span>
                                 )}
                               </td>
@@ -1265,7 +1304,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setEditingItem({ type: 'deposit', item: dep })}
-                                    title="Редагувати параметри"
+                                    title={tr('Редагувати параметри', 'Edit parameters')}
                                     className="p-1 rounded-lg hover:bg-white/[0.08] text-purple-200/70 hover:text-white transition-colors cursor-pointer"
                                   >
                                     <Pencil className="w-3.5 h-3.5 text-[#c49bff]" />
@@ -1273,7 +1312,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleDeletePreviewItem(dep.temp_id)}
-                                    title="Вилучити з перегляду"
+                                    title={tr('Вилучити з перегляду', 'Remove from preview')}
                                     className="p-1 rounded-lg hover:bg-rose-500/15 text-purple-200/60 hover:text-rose-300 transition-colors cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1293,13 +1332,13 @@ export const ImportView: React.FC<ImportViewProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
                 <div className="text-xs text-purple-200/70">
                   <span className="font-semibold text-white">
-                    Обрано {selectedIds.size} з {mode === 'trades' ? previewTrades.length : previewDeposits.length} записів
+                    {tr('Обрано', 'Selected')} {selectedIds.size} {tr('з', 'of')} {mode === 'trades' ? previewTrades.length : previewDeposits.length} {tr('записів', 'records')}
                   </span>
                   {' • '}
                   <span>
                     {mode === 'trades' ? (
                       <>
-                        PnL обраних:{' '}
+                        {tr('PnL обраних:', 'Selected PnL:')}{' '}
                         <span
                           className={`font-mono font-bold ${
                             selectedTradesSummary.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -1311,7 +1350,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       </>
                     ) : (
                       <>
-                        Сума обраних:{' '}
+                        {tr('Сума обраних:', 'Selected amount:')}{' '}
                         <span
                           className={`font-mono font-bold ${
                             selectedDepositsSummary.netAmount >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -1331,7 +1370,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                     onClick={resetAll}
                     className="px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-purple-200/70 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    Скасувати
+                    {tr('Скасувати', 'Cancel')}
                   </button>
                   <button
                     type="button"
@@ -1344,12 +1383,12 @@ export const ImportView: React.FC<ImportViewProps> = ({
                     {isCommitting ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Збереження...</span>
+                        <span>{tr('Збереження...', 'Saving...')}</span>
                       </>
                     ) : (
                       <>
                         <Check className="w-4 h-4" />
-                        <span>Зберегти та завершити імпорт ({selectedIds.size})</span>
+                        <span>{tr('Зберегти та завершити імпорт', 'Save & Complete Import')} ({selectedIds.size})</span>
                       </>
                     )}
                   </button>
@@ -1366,7 +1405,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#c49bff]/10 border border-[#c49bff]/30 flex items-center space-x-3">
                 <CheckCircle2 className="w-6 h-6 text-[#c49bff] shrink-0" />
                 <div>
-                  <div className="text-sm font-bold text-white">Імпорт успішно завершено!</div>
+                  <div className="text-sm font-bold text-white">{tr('Імпорт успішно завершено!', 'Import completed successfully!')}</div>
                   <div className="text-xs text-purple-200/70">{cfg.successSubtitle}</div>
                 </div>
               </div>
@@ -1380,7 +1419,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-center">
-                  <div className="text-xs text-purple-200/50">Пропущено дублікатів</div>
+                  <div className="text-xs text-purple-200/50">{tr('Пропущено дублікатів', 'Duplicates skipped')}</div>
                   <div className="text-2xl font-bold font-mono text-purple-200/80 mt-1">
                     {finalResult.skipped_duplicates}
                   </div>
@@ -1405,7 +1444,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                   className="px-4 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-purple-100 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Завантажити ще файл</span>
+                  <span>{tr('Завантажити ще файл', 'Upload Another File')}</span>
                 </button>
 
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1416,7 +1455,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                         onClick={onGoToTrades}
                         className="px-4 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <span>Журнал угод</span>
+                        <span>{tr('Журнал угод', 'Trade Journal')}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                       <button
@@ -1424,7 +1463,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                         onClick={onGoToInsights}
                         className="accent-pill px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
-                        <span>Відкрити аналітику</span>
+                        <span>{tr('Відкрити аналітику', 'Open Analytics')}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </>
@@ -1434,7 +1473,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
                       onClick={onOpenDeposits}
                       className="accent-pill px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span>Керувати депозитами</span>
+                      <span>{tr('Керувати депозитами', 'Manage Deposits')}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   )}

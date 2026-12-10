@@ -1,5 +1,6 @@
 import React from 'react';
 import { Wallet, Plus } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface OverallCapitalStripProps {
   overallPnl: number;
@@ -28,6 +29,7 @@ export const OverallCapitalStrip: React.FC<OverallCapitalStripProps> = ({
   overallGrowthPct,
   onOpenDeposits,
 }) => {
+  const { tr } = useLanguage();
   const isOverallPositive = overallPnl >= 0;
 
   return (
@@ -36,11 +38,11 @@ export const OverallCapitalStrip: React.FC<OverallCapitalStripProps> = ({
       <div className="flex-1 min-w-0 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-wider text-purple-200/55 font-semibold truncate">
-            Загальний PnL (весь час)
+            {tr('Загальний PnL (весь час)', 'Total PnL (all time)')}
           </div>
           <div className="text-[11px] text-purple-200/45 mt-0.5 truncate">
-            {overallTrades} закритих угод
-            {monthsCount !== undefined && monthsCount > 0 ? ` • ${monthsCount} міс.` : ''}
+            {overallTrades} {tr('закритих угод', 'closed trades')}
+            {monthsCount !== undefined && monthsCount > 0 ? ` • ${monthsCount} ${tr('міс.', 'mo.')}` : ''}
           </div>
         </div>
         <div className="text-right shrink-0">
@@ -69,10 +71,10 @@ export const OverallCapitalStrip: React.FC<OverallCapitalStripProps> = ({
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-wider text-purple-200/55 font-semibold flex items-center gap-1.5 truncate">
             <Wallet className="w-3.5 h-3.5 text-[#c49bff] shrink-0" />
-            <span>Депозит і баланс</span>
+            <span>{tr('Депозит і баланс', 'Deposit & Balance')}</span>
           </div>
           <div className="text-[11px] text-purple-200/45 mt-0.5 truncate">
-            депозит:{' '}
+            {tr('депозит:', 'deposit:')}{' '}
             <strong className="font-mono text-purple-100 font-semibold">
               ${formatMoney(totalDeposits)}
             </strong>
@@ -82,11 +84,11 @@ export const OverallCapitalStrip: React.FC<OverallCapitalStripProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenDeposits('deposit')}
-                title="Поповнити або вивести депозит"
+                title={tr('Поповнити або вивести депозит', 'Deposit or withdraw funds')}
                 className="px-2.5 py-0.5 rounded-lg bg-[#c49bff]/15 hover:bg-[#c49bff]/25 border border-[#c49bff]/30 text-[#c49bff] text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-3 h-3" />
-                <span>Депозит</span>
+                <span>{tr('Депозит', 'Deposit')}</span>
               </button>
             </div>
           )}
@@ -97,7 +99,7 @@ export const OverallCapitalStrip: React.FC<OverallCapitalStripProps> = ({
             {currentBalance < 0 ? '-' : ''}${formatMoney(currentBalance)}
           </div>
           <div className="text-[11px] font-mono text-purple-200/50 mt-0.5 whitespace-nowrap">
-            поточний баланс
+            {tr('поточний баланс', 'current balance')}
           </div>
         </div>
       </div>

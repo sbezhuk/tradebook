@@ -3,6 +3,7 @@ import type { Trade, SummaryStats } from '../types';
 import { ShieldCheck, ShieldAlert, Star, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { PaginationBar } from './PaginationBar';
 import { formatDisplayDateTime } from '../utils/date';
+import { useLanguage } from '../context/LanguageContext';
 
 const PSYCHOLOGY_PAGE_SIZE_KEY = 'tradebook_psychology_page_size';
 const ALLOWED_PSYCHOLOGY_PAGE_SIZES = [5, 10, 20, 50];
@@ -33,6 +34,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
   stats,
   onSelectTrade,
 }) => {
+  const { tr, dateLocale } = useLanguage();
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(getInitialPsychologyPageSize);
   const feedTopRef = useRef<HTMLDivElement>(null);
@@ -72,9 +74,9 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-white">Психологія та дисципліна</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-white">{tr('Психологія та дисципліна', 'Psychology & Discipline')}</h1>
         <p className="text-sm text-purple-200/50 mt-1">
-          Як дотримання торгового плану впливає на ваш результат і капітал.
+          {tr('Як дотримання торгового плану впливає на ваш результат і капітал.', 'How following your trading plan impacts your results and capital.')}
         </p>
       </div>
 
@@ -82,14 +84,14 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between text-xs text-purple-200/60 mb-2">
-            <span>Дотримання правил</span>
+            <span>{tr('Дотримання правил', 'Rule Adherence')}</span>
             <ShieldCheck className="w-4 h-4 text-[#c49bff]" />
           </div>
           <div className="text-2xl font-bold font-mono text-white">
             {stats?.rule_discipline_rate ?? 100}%
           </div>
           <div className="text-[11px] text-purple-200/50 mt-1">
-            Результат по системі:{' '}
+            {tr('Результат по системі:', 'System result:')}{' '}
             <span className={followedPnl >= 0 ? 'text-[#c49bff] font-semibold' : 'text-rose-400 font-semibold'}>
               {formatPnl(followedPnl)}
             </span>
@@ -98,25 +100,25 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
 
         <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between text-xs text-purple-200/60 mb-2">
-            <span>Ціна порушень плану</span>
+            <span>{tr('Ціна порушень плану', 'Cost of Rule Violations')}</span>
             <ShieldAlert className="w-4 h-4 text-rose-400" />
           </div>
           <div className={`text-2xl font-bold font-mono ${brokenPnl < 0 ? 'text-rose-400' : 'text-white'}`}>
             {formatPnl(brokenPnl)}
           </div>
           <div className="text-[11px] text-purple-200/50 mt-1">
-            Угод з порушенням: {ruleBrokenTrades.length}
+            {tr('Угод з порушенням:', 'Rule-broken trades:')} {ruleBrokenTrades.length}
           </div>
         </div>
 
         <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between text-xs text-purple-200/60 mb-2">
-            <span>Середня самооцінка</span>
+            <span>{tr('Середня самооцінка', 'Average Self-Rating')}</span>
             <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
           </div>
           <div className="text-2xl font-bold font-mono text-white">{avgStars} / 5.0</div>
           <div className="text-[11px] text-purple-200/50 mt-1">
-            На основі {trades.length} зафіксованих угод
+            {tr('На основі', 'Based on')} {trades.length} {tr('зафіксованих угод', 'recorded trades')}
           </div>
         </div>
       </div>
@@ -125,7 +127,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
       <div ref={feedTopRef} className="space-y-4 scroll-mt-6">
         <div className="glass-panel rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-white">Останні висновки та нотатки по угодах</h2>
+            <h2 className="text-sm font-semibold text-white">{tr('Останні висновки та нотатки по угодах', 'Recent Trade Lessons & Notes')}</h2>
             {tradesWithNotes.length > 0 && (
               <span className="text-xs font-mono text-purple-200/45">{tradesWithNotes.length}</span>
             )}
@@ -134,7 +136,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
           <div className="space-y-3">
             {tradesWithNotes.length === 0 ? (
               <div className="py-10 text-center text-xs text-purple-200/40">
-                Додавайте нотатки та висновки при створенні угод, щоб відстежувати свої інсайти.
+                {tr('Додавайте нотатки та висновки при створенні угод, щоб відстежувати свої інсайти.', 'Add notes and takeaways when logging trades to track your insights.')}
               </div>
             ) : (
               paginatedTradesWithNotes.map((t) => {
@@ -168,7 +170,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
                           {t.symbol}
                         </span>
                         <span className="text-[11px] text-purple-200/45 font-mono whitespace-nowrap">
-                          {formatDisplayDateTime(t.entry_date, false)}
+                          {formatDisplayDateTime(t.entry_date, false, dateLocale)}
                         </span>
                       </div>
                     </div>
@@ -181,11 +183,11 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
                             : 'bg-rose-500/15 text-rose-400'
                         }`}
                       >
-                        {t.followed_rules ? 'За планом' : 'Порушення'}
+                        {t.followed_rules ? tr('За планом', 'By plan') : tr('Порушення', 'Violation')}
                       </span>
                       <div
                         className="flex items-center gap-0.5 shrink-0"
-                        title={`Самооцінка: ${rating}/5`}
+                        title={`${tr('Самооцінка:', 'Self-rating:')} ${rating}/5`}
                       >
                         {[1, 2, 3, 4, 5].map((s) => (
                           <Star
@@ -199,7 +201,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
                       <div className="min-w-[76px] text-right shrink-0">
                         {isOpen ? (
                           <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-medium">
-                            Відкрита
+                            {tr('Відкрита', 'Open')}
                           </span>
                         ) : (
                           <span
@@ -223,7 +225,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
                       {setupNotes && (
                         <div className="flex items-start gap-2.5 text-xs leading-relaxed">
                           <span className="w-[64px] shrink-0 text-[10px] uppercase tracking-wider font-semibold text-purple-300/60 mt-0.5">
-                            Сетап
+                            {tr('Сетап', 'Setup')}
                           </span>
                           <p className="text-purple-100/75 whitespace-pre-wrap">{setupNotes}</p>
                         </div>
@@ -231,7 +233,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
                       {postTradeNotes && (
                         <div className="flex items-start gap-2.5 text-xs leading-relaxed">
                           <span className="w-[64px] shrink-0 text-[10px] uppercase tracking-wider font-semibold text-[#c49bff]/80 mt-0.5">
-                            Висновок
+                            {tr('Висновок', 'Takeaway')}
                           </span>
                           <p className="text-purple-100/85 whitespace-pre-wrap">{postTradeNotes}</p>
                         </div>
@@ -252,7 +254,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
           onPageChange={setPage}
           onPageSizeChange={handlePageSizeChange}
           pageSizeOptions={ALLOWED_PSYCHOLOGY_PAGE_SIZES}
-          ariaLabel="Пагінація нотаток психології"
+          ariaLabel={tr('Пагінація нотаток психології', 'Psychology notes pagination')}
           onAfterPageSelect={() => feedTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         />
       </div>

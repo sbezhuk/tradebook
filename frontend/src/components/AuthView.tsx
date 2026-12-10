@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeMode } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
   TrendingUp,
   Lock,
@@ -22,6 +23,7 @@ import {
 export const AuthView: React.FC = () => {
   const { login, verifyLoginOtp, sendRegisterOtp, registerWithOtp, resendOtp, loginDemo } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { lang, setLang, tr } = useLanguage();
 
   // Mode: form or otp verification
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -75,10 +77,10 @@ export const AuthView: React.FC = () => {
     try {
       if (isRegister) {
         if (!email || !username || !password) {
-          throw new Error('Будь ласка, заповніть усі поля');
+          throw new Error(tr('Будь ласка, заповніть усі поля', 'Please fill in all fields'));
         }
         if (password.length < 6) {
-          throw new Error('Пароль має містити щонайменше 6 символів');
+          throw new Error(tr('Пароль має містити щонайменше 6 символів', 'Password must be at least 6 characters'));
         }
         const res = await sendRegisterOtp(email, username, password);
         setEmailMasked(email);
@@ -87,7 +89,7 @@ export const AuthView: React.FC = () => {
         setStep('otp');
       } else {
         if (!usernameOrEmail || !password) {
-          throw new Error('Будь ласка, введіть логін або email та пароль');
+          throw new Error(tr('Будь ласка, введіть логін або email та пароль', 'Please enter username/email and password'));
         }
         const res = await login(usernameOrEmail, password);
         if ('otp_required' in res && res.otp_required) {
@@ -99,7 +101,7 @@ export const AuthView: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(err.message || 'Помилка авторизації');
+      setError(err.message || tr('Помилка авторизації', 'Authentication error'));
     } finally {
       setLoading(false);
     }
@@ -163,7 +165,7 @@ export const AuthView: React.FC = () => {
     if (e) e.preventDefault();
     const code = otpDigits.join('');
     if (code.length < 6) {
-      setError('Введіть повний 6-значний код підтвердження');
+      setError(tr('Введіть повний 6-значний код підтвердження', 'Enter the full 6-digit verification code'));
       return;
     }
 
@@ -176,12 +178,12 @@ export const AuthView: React.FC = () => {
         await registerWithOtp(email, username, password, code);
       } else {
         if (!tempToken) {
-          throw new Error('Сесія завершилась. Будь ласка, введіть логін знову.');
+          throw new Error(tr('Сесія завершилась. Будь ласка, введіть логін знову.', 'Session expired. Please sign in again.'));
         }
         await verifyLoginOtp(tempToken, code);
       }
     } catch (err: any) {
-      setError(err.message || 'Невірний або прострочений код');
+      setError(err.message || tr('Невірний або прострочений код', 'Invalid or expired code'));
     } finally {
       setLoading(false);
     }
@@ -202,11 +204,11 @@ export const AuthView: React.FC = () => {
         const res = await resendOtp({ tempToken: tempToken || undefined, purpose: 'login' });
         setCooldown(res.cooldown_seconds || 60);
       }
-      setInfoMessage('Новий 6-значний код надіслано на вашу пошту');
+      setInfoMessage(tr('Новий 6-значний код надіслано на вашу пошту', 'A new 6-digit code was sent to your email'));
       setOtpDigits(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (err: any) {
-      setError(err.message || 'Не вдалося надіслати код повторно');
+      setError(err.message || tr('Не вдалося надіслати код повторно', 'Failed to resend verification code'));
     } finally {
       setResending(false);
     }
@@ -219,7 +221,7 @@ export const AuthView: React.FC = () => {
     try {
       await loginDemo();
     } catch (err: any) {
-      setError(err.message || 'Не вдалося увійти в демо-акаунт');
+      setError(err.message || tr('Не вдалося увійти в демо-акаунт', 'Failed to sign in to demo account'));
     } finally {
       setLoading(false);
     }
@@ -235,32 +237,48 @@ export const AuthView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden auth-bg">
-      {/* Top-right Theme Pill Switcher */}
-      <div className="fixed top-4 right-4 z-20 inline-flex items-center p-1 rounded-full glass-panel gap-1">
-        {(
-          [
-            { id: 'light', icon: Sun, label: 'Світла' },
-            { id: 'dark', icon: Moon, label: 'Темна' },
-            { id: 'system', icon: Monitor, label: 'Система' },
-          ] as { id: ThemeMode; icon: React.FC<{ className?: string }>; label: string }[]
-        ).map((item) => {
-          const Icon = item.icon;
-          const active = theme === item.id;
-          return (
+      {/* Top-right Language & Theme Pill Switchers */}
+      <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
+        <div className="inline-flex items-center p-1 rounded-full glass-panel gap-1">
+          {(['uk', 'en'] as const).map((code) => (
             <button
-              key={item.id}
+              key={code}
               type="button"
-              onClick={() => setTheme(item.id)}
-              title={item.label}
-              className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                active ? 'accent-pill' : 'text-purple-200/70 hover:text-white'
+              onClick={() => setLang(code)}
+              className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold uppercase transition-all cursor-pointer ${
+                lang === code ? 'accent-pill' : 'text-purple-200/70 hover:text-white'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{item.label}</span>
+              {code === 'uk' ? 'UA' : 'EN'}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <div className="inline-flex items-center p-1 rounded-full glass-panel gap-1">
+          {(
+            [
+              { id: 'light', icon: Sun, label: tr('Світла', 'Light') },
+              { id: 'dark', icon: Moon, label: tr('Темна', 'Dark') },
+              { id: 'system', icon: Monitor, label: tr('Система', 'System') },
+            ] as { id: ThemeMode; icon: React.FC<{ className?: string }>; label: string }[]
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = theme === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTheme(item.id)}
+                title={item.label}
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  active ? 'accent-pill' : 'text-purple-200/70 hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="w-full max-w-md relative">
@@ -271,7 +289,7 @@ export const AuthView: React.FC = () => {
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white">TradeBook</h1>
           <p className="mt-1.5 text-xs text-purple-200/50">
-            Професійний щоденник трейдера з аналітикою
+            {tr('Професійний щоденник трейдера з аналітикою', 'Professional trading journal & analytics')}
           </p>
         </div>
 
@@ -290,10 +308,10 @@ export const AuthView: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-sm font-semibold text-white group-hover:text-[#c49bff] transition-colors">
-                      Демо-режим в 1 клік
+                      {tr('Демо-режим в 1 клік', '1-Click Demo Mode')}
                     </div>
                     <div className="text-[11px] text-purple-200/50">
-                      Готові угоди для швидкого ознайомлення
+                      {tr('Готові угоди для швидкого ознайомлення', 'Sample trades for a quick walkthrough')}
                     </div>
                   </div>
                 </div>
@@ -303,7 +321,7 @@ export const AuthView: React.FC = () => {
               <div className="flex items-center my-5">
                 <div className="flex-1 border-t border-white/[0.07]" />
                 <span className="px-3 text-[11px] uppercase tracking-wider text-purple-200/40 font-medium">
-                  або власний акаунт
+                  {tr('або власний акаунт', 'or your own account')}
                 </span>
                 <div className="flex-1 border-t border-white/[0.07]" />
               </div>
@@ -322,7 +340,7 @@ export const AuthView: React.FC = () => {
                       : 'border-transparent text-purple-200/50 hover:text-white'
                   }`}
                 >
-                  Вхід
+                  {tr('Вхід', 'Sign In')}
                 </button>
                 <button
                   type="button"
@@ -336,7 +354,7 @@ export const AuthView: React.FC = () => {
                       : 'border-transparent text-purple-200/50 hover:text-white'
                   }`}
                 >
-                  Реєстрація
+                  {tr('Реєстрація', 'Sign Up')}
                 </button>
               </div>
 
@@ -350,7 +368,7 @@ export const AuthView: React.FC = () => {
                 {isRegister && (
                   <div>
                     <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                      Email для перевірки OTP
+                      {tr('Email для перевірки OTP', 'Email for OTP verification')}
                     </label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-200/40 z-10 pointer-events-none" />
@@ -368,7 +386,7 @@ export const AuthView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-medium text-purple-200/70 mb-1.5">
-                    {isRegister ? "Ім'я користувача" : 'Логін або Email'}
+                    {isRegister ? tr("Ім'я користувача", 'Username') : tr('Логін або Email', 'Username or Email')}
                   </label>
                   <div className="relative">
                     <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-200/40 z-10 pointer-events-none" />
@@ -379,14 +397,14 @@ export const AuthView: React.FC = () => {
                       onChange={(e) =>
                         isRegister ? setUsername(e.target.value) : setUsernameOrEmail(e.target.value)
                       }
-                      placeholder={isRegister ? 'trader_pro' : 'trader або email'}
+                      placeholder={isRegister ? 'trader_pro' : tr('trader або email', 'trader or email')}
                       className="glass-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white placeholder-purple-200/35"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">Пароль</label>
+                  <label className="block text-xs font-medium text-purple-200/70 mb-1.5">{tr('Пароль', 'Password')}</label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-200/40 z-10 pointer-events-none" />
                     <input
@@ -406,10 +424,10 @@ export const AuthView: React.FC = () => {
                   className="accent-pill w-full mt-2 py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center cursor-pointer disabled:opacity-50"
                 >
                   {loading
-                    ? 'Зачекайте...'
+                    ? tr('Зачекайте...', 'Please wait...')
                     : isRegister
-                    ? 'Отримати код на Email'
-                    : 'Увійти'}
+                    ? tr('Отримати код на Email', 'Send Email Code')
+                    : tr('Увійти', 'Sign In')}
                 </button>
               </form>
             </>
@@ -423,7 +441,7 @@ export const AuthView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 text-xs text-purple-200/60 hover:text-white mb-5 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{isRegister ? 'Змінити дані реєстрації' : 'Назад до форми входу'}</span>
+                <span>{isRegister ? tr('Змінити дані реєстрації', 'Edit registration details') : tr('Назад до форми входу', 'Back to sign in')}</span>
               </button>
 
               <div className="text-center mb-6">
@@ -431,10 +449,10 @@ export const AuthView: React.FC = () => {
                   <KeyRound className="w-6 h-6 stroke-[2]" />
                 </div>
                 <h2 className="text-xl font-bold text-white tracking-tight">
-                  {isRegister ? 'Підтвердження реєстрації' : 'Введіть код підтвердження'}
+                  {isRegister ? tr('Підтвердження реєстрації', 'Confirm registration') : tr('Введіть код підтвердження', 'Enter verification code')}
                 </h2>
                 <p className="mt-1.5 text-xs text-purple-200/60">
-                  6-значний код відправлено на вашу електронну адресу
+                  {tr('6-значний код відправлено на вашу електронну адресу', 'A 6-digit code was sent to your email address')}
                 </p>
                 <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-purple-200">
                   <Mail className="w-3.5 h-3.5 text-[#c49bff]" />
@@ -480,8 +498,8 @@ export const AuthView: React.FC = () => {
                 <div className="text-center">
                   {cooldown > 0 ? (
                     <span className="text-xs text-purple-200/40">
-                      Надіслати код повторно через{' '}
-                      <span className="font-mono font-semibold text-purple-200/80">{cooldown} с</span>
+                      {tr('Надіслати код повторно через', 'Resend code in')}{' '}
+                      <span className="font-mono font-semibold text-purple-200/80">{cooldown}{tr(' с', 's')}</span>
                     </span>
                   ) : (
                     <button
@@ -491,7 +509,7 @@ export const AuthView: React.FC = () => {
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c49bff] hover:text-[#d7baff] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
-                      <span>{resending ? 'Відправка...' : 'Надіслати код повторно'}</span>
+                      <span>{resending ? tr('Відправка...', 'Sending...') : tr('Надіслати код повторно', 'Resend code')}</span>
                     </button>
                   )}
                 </div>
@@ -503,17 +521,17 @@ export const AuthView: React.FC = () => {
                   className="accent-pill w-full py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center cursor-pointer disabled:opacity-40 transition-opacity"
                 >
                   {loading
-                    ? 'Перевірка...'
+                    ? tr('Перевірка...', 'Verifying...')
                     : isRegister
-                    ? 'Завершити реєстрацію'
-                    : 'Підтвердити та увійти'}
+                    ? tr('Завершити реєстрацію', 'Complete Registration')
+                    : tr('Підтвердити та увійти', 'Verify & Sign In')}
                 </button>
               </form>
 
               <div className="mt-5 text-center">
                 <span className="text-[11px] text-purple-200/40 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#c49bff]" />
-                  <span>Захист через Gmail SMTP & OTP</span>
+                  <span>{tr('Захист через Gmail SMTP & OTP', 'Protected by Gmail SMTP & OTP')}</span>
                 </span>
               </div>
             </div>
@@ -521,7 +539,7 @@ export const AuthView: React.FC = () => {
 
           <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-center space-x-2 text-[11px] text-purple-200/40">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#c49bff]" />
-            <span>Двоетапна автентифікація • Gmail SMTP • JWT</span>
+            <span>{tr('Двоетапна автентифікація • Gmail SMTP • JWT', 'Two-factor authentication • Gmail SMTP • JWT')}</span>
           </div>
         </div>
       </div>

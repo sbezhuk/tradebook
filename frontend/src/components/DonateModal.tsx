@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import { QRCodeSVG } from 'qrcode.react';
 import { X, Copy, Check, Heart, ShieldCheck } from 'lucide-react';
 
@@ -12,6 +13,7 @@ interface DonateModalProps {
 }
 
 export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => {
+  const { tr } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -59,10 +61,10 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
             </div>
             <div>
               <h2 className="text-base font-bold text-white tracking-tight">
-                Підтримати TradeBook
+                {tr('Підтримати TradeBook', 'Support TradeBook')}
               </h2>
               <p className="text-xs text-purple-200/60 mt-0.5">
-                Донат на розвиток та підтримку платформи
+                {tr('Донат на розвиток та підтримку платформи', 'Donate to support platform development and maintenance')}
               </p>
             </div>
           </div>
@@ -70,7 +72,7 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={tr('Закрити', 'Close')}
             className="p-1.5 rounded-xl text-purple-200/50 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -101,7 +103,7 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
             />
           </div>
           <span className="mt-2.5 text-[11px] text-purple-200/50">
-            Скануйте QR-код у будь-якому EVM-гаманці
+            {tr('Скануйте QR-код у будь-якому EVM-гаманці', 'Scan the QR code with any EVM wallet')}
           </span>
         </div>
 
@@ -109,11 +111,11 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
         <div className="relative mt-4 glass-card-subtle p-3.5 rounded-2xl space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-wider text-purple-200/60">
-              EVM-адреса
+              {tr('EVM-адреса', 'EVM Address')}
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] text-emerald-500 font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>EVM-сумісна</span>
+              <span>{tr('EVM-сумісна', 'EVM-compatible')}</span>
             </span>
           </div>
 
@@ -135,19 +137,19 @@ export const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose }) => 
             {copied ? (
               <>
                 <Check className="w-4 h-4" />
-                <span>Адресу скопійовано</span>
+                <span>{tr('Адресу скопійовано', 'Address copied')}</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4" />
-                <span>Копіювати адресу</span>
+                <span>{tr('Копіювати адресу', 'Copy address')}</span>
               </>
             )}
           </button>
         </div>
 
         <p className="relative mt-4 text-center text-[11px] text-purple-200/45">
-          Дякуємо за підтримку TradeBook!
+          {tr('Дякуємо за підтримку TradeBook!', 'Thank you for supporting TradeBook!')}
         </p>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { GlassSelect } from './GlassSelect';
+import { useLanguage } from '../context/LanguageContext';
 
 interface PaginationBarProps {
   total: number;
@@ -55,11 +56,13 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50, 100],
   loading = false,
-  ariaLabel = 'Пагінація',
+  ariaLabel,
   onAfterPageSelect,
   className = '',
   compact = false,
 }) => {
+  const { tr } = useLanguage();
+  const resolvedAriaLabel = ariaLabel ?? tr('Пагінація', 'Pagination');
   if (total <= 0) {
     return null;
   }
@@ -86,11 +89,11 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="text-xs text-purple-900/70 dark:text-purple-200/60 whitespace-nowrap">
-          Показано{' '}
+          {tr('Показано', 'Showing')}{' '}
           <span className="font-mono font-bold text-purple-950 dark:text-white">
             {startItem}–{endItem}
           </span>{' '}
-          з{' '}
+          {tr('з', 'of')}{' '}
           <span className="font-mono font-bold text-purple-950 dark:text-white">{total}</span>
         </span>
 
@@ -99,7 +102,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           {!compact && (
             <span className="text-xs text-purple-900/50 dark:text-purple-200/45 hidden sm:inline">
-              На сторінці:
+              {tr('На сторінці:', 'Per page:')}
             </span>
           )}
           <GlassSelect
@@ -109,20 +112,20 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             size={compact ? 'sm' : 'md'}
             options={pageSizeOptions.map((size) => ({
               value: String(size),
-              label: `${size} / стор.`,
+              label: `${size} / ${tr('стор.', 'page')}`,
             }))}
           />
         </div>
       </div>
 
       {totalPages > 1 && (
-        <nav aria-label={ariaLabel} className="flex items-center gap-1 shrink-0">
+        <nav aria-label={resolvedAriaLabel} className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => handleSelect(safePage - 1)}
             disabled={safePage <= 1 || loading}
-            aria-label="Попередня сторінка"
-            title="Попередня сторінка"
+            aria-label={tr('Попередня сторінка', 'Previous page')}
+            title={tr('Попередня сторінка', 'Previous page')}
             className={`${
               compact ? 'h-7.5 w-7.5 rounded-lg' : 'h-8 w-8 rounded-xl'
             } bg-purple-500/10 hover:bg-purple-500/20 text-purple-900 border border-purple-500/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.09] dark:border-white/[0.08] dark:text-purple-200/75 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none`}
@@ -164,8 +167,8 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             type="button"
             onClick={() => handleSelect(safePage + 1)}
             disabled={safePage >= totalPages || loading}
-            aria-label="Наступна сторінка"
-            title="Наступна сторінка"
+            aria-label={tr('Наступна сторінка', 'Next page')}
+            title={tr('Наступна сторінка', 'Next page')}
             className={`${
               compact ? 'h-7.5 w-7.5 rounded-lg' : 'h-8 w-8 rounded-xl'
             } bg-purple-500/10 hover:bg-purple-500/20 text-purple-900 border border-purple-500/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.09] dark:border-white/[0.08] dark:text-purple-200/75 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none`}

@@ -3,6 +3,7 @@ import type { Deposit, DepositFormData, TradingAccount } from '../types';
 import { GlassDateTimePicker } from './GlassDateTimePicker';
 import { GlassSelect } from './GlassSelect';
 import { toLocalInputValue, fromLocalInputToUtcIso, formatDisplayDateTime } from '../utils/date';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Wallet,
   Plus,
@@ -37,10 +38,6 @@ const PRESET_AMOUNTS = [100, 500, 1000, 5000];
 
 const getLocalNowInput = () => toLocalInputValue(new Date());
 
-const formatDisplayDate = (iso: string) => {
-  return formatDisplayDateTime(iso);
-};
-
 export const DepositModal: React.FC<DepositModalProps> = ({
   isOpen,
   onClose,
@@ -56,6 +53,8 @@ export const DepositModal: React.FC<DepositModalProps> = ({
   onDeleteDeposit,
   onOpenImport,
 }) => {
+  const { tr, dateLocale } = useLanguage();
+
   const defaultTargetId =
     activeAccountId ?? accounts.find((a) => a.is_default)?.id ?? accounts[0]?.id ?? null;
 
@@ -103,8 +102,8 @@ export const DepositModal: React.FC<DepositModalProps> = ({
     if (!Number.isFinite(numAmount) || numAmount <= 0) {
       setError(
         mode === 'withdraw'
-          ? 'Введіть суму виведення більше 0'
-          : 'Введіть суму депозиту більше 0'
+          ? tr('Введіть суму виведення більше 0', 'Enter a withdrawal amount greater than 0')
+          : tr('Введіть суму депозиту більше 0', 'Enter a deposit amount greater than 0')
       );
       return;
     }
@@ -116,7 +115,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
         account_id: targetAccountId,
         amount: mode === 'withdraw' ? -numAmount : numAmount,
         deposit_date: fromLocalInputToUtcIso(depositDate),
-        note: note.trim() || (mode === 'withdraw' ? 'Виведення коштів' : null),
+        note: note.trim() || (mode === 'withdraw' ? tr('Виведення коштів', 'Withdrawal') : null),
         type: mode,
       });
       setAmount('');
@@ -125,7 +124,9 @@ export const DepositModal: React.FC<DepositModalProps> = ({
     } catch (err: any) {
       setError(
         err.message ||
-          (mode === 'withdraw' ? 'Не вдалося вивести кошти' : 'Не вдалося додати депозит')
+          (mode === 'withdraw'
+            ? tr('Не вдалося вивести кошти', 'Failed to withdraw funds')
+            : tr('Не вдалося додати депозит', 'Failed to add deposit'))
       );
     } finally {
       setSaving(false);
@@ -139,7 +140,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
       await onDeleteDeposit(id);
       setConfirmDeleteId(null);
     } catch (err: any) {
-      setError(err.message || 'Не вдалося видалити операцію');
+      setError(err.message || tr('Не вдалося видалити операцію', 'Failed to delete transaction'));
     } finally {
       setDeletingId(null);
     }
@@ -171,10 +172,13 @@ export const DepositModal: React.FC<DepositModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white tracking-tight truncate">
-                Управління депозитом{activeAccount ? ` • ${activeAccount.name}` : ''}
+                {tr('Управління депозитом', 'Deposit Management')}{activeAccount ? ` • ${activeAccount.name}` : ''}
               </h2>
               <p className="text-xs text-purple-200/55 truncate">
-                Поповнення, вивід коштів із портфеля та контроль капіталу
+                {tr(
+                  'Поповнення, вивід коштів із портфеля та контроль капіталу',
+                  'Deposits, portfolio withdrawals, and capital tracking'
+                )}
               </p>
             </div>
           </div>
@@ -190,13 +194,13 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                 className="h-8 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-[#c49bff]/15 hover:bg-[#c49bff]/25 border border-[#c49bff]/35 text-[#e2ccff] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
               >
                 <UploadCloud className="w-3.5 h-3.5 text-[#c49bff]" />
-                <span>Імпорт CSV</span>
+                <span>{tr('Імпорт CSV', 'Import CSV')}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрити"
+              aria-label={tr('Закрити', 'Close')}
               className="p-2 text-purple-200/50 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -209,7 +213,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="glass-card-subtle rounded-2xl px-4 py-3.5 flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-purple-200/55">Чистий депозит</div>
+                <div className="text-[11px] text-purple-200/55">{tr('Чистий депозит', 'Net Deposit')}</div>
                 <div className="text-xl font-bold font-mono text-white mt-0.5 tabular-nums">
                   ${totalDeposits.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
@@ -222,12 +226,12 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                 )}
               </div>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-purple-200/60">
-                {deposits.length} зап.
+                {deposits.length} {tr('зап.', 'rec.')}
               </span>
             </div>
 
             <div className="glass-card-subtle rounded-2xl px-4 py-3.5">
-              <div className="text-[11px] text-purple-200/55">Поточний баланс</div>
+              <div className="text-[11px] text-purple-200/55">{tr('Поточний баланс', 'Current Balance')}</div>
               <div className="flex items-baseline justify-between gap-2 mt-0.5">
                 <div className="text-xl font-bold font-mono text-white tabular-nums">
                   ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -245,7 +249,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
             <div className="glass-card-subtle rounded-2xl px-4 py-3.5">
               <div className="text-[11px] text-purple-200/55 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3 text-[#c49bff]" />
-                <span>Загальний приріст</span>
+                <span>{tr('Загальний приріст', 'Total Growth')}</span>
               </div>
               <div
                 className={`text-xl font-bold font-mono mt-0.5 tabular-nums ${
@@ -292,7 +296,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                     }`}
                   >
                     <ArrowDownLeft className="w-3.5 h-3.5 text-[#c49bff]" />
-                    <span>Поповнення</span>
+                    <span>{tr('Поповнення', 'Deposit')}</span>
                   </button>
                   <button
                     type="button"
@@ -307,18 +311,22 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                     }`}
                   >
                     <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" />
-                    <span>Виведення</span>
+                    <span>{tr('Виведення', 'Withdraw')}</span>
                   </button>
                 </div>
 
                 <div className="text-xs font-semibold text-white">
-                  {mode === 'deposit' ? 'Внесення коштів' : 'Виведення депозиту із портфеля'}
+                  {mode === 'deposit'
+                    ? tr('Внесення коштів', 'Deposit Funds')
+                    : tr('Виведення депозиту із портфеля', 'Withdraw from Portfolio')}
                 </div>
 
                 {accounts.length > 1 && (
                   <div>
                     <label className="block text-[11px] font-medium text-purple-200/65 mb-1.5">
-                      {mode === 'deposit' ? 'Торговий акаунт для поповнення' : 'Портфель / акаунт для виведення'}
+                      {mode === 'deposit'
+                        ? tr('Торговий акаунт для поповнення', 'Trading account for deposit')
+                        : tr('Портфель / акаунт для виведення', 'Portfolio / account for withdrawal')}
                     </label>
                     <GlassSelect
                       variant="field"
@@ -326,7 +334,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                       onChange={(val) => setTargetAccountId(val ? Number(val) : null)}
                       options={accounts.map((acc) => ({
                         value: String(acc.id),
-                        label: `${acc.name} (${acc.platform}) — баланс $${acc.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                        label: `${acc.name} (${acc.platform}) — ${tr('баланс', 'balance')} $${acc.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
                       }))}
                     />
                   </div>
@@ -335,10 +343,13 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                 <div>
                   <div className="flex items-center justify-between text-[11px] mb-1.5">
                     <label className="font-medium text-purple-200/65">
-                      {mode === 'deposit' ? 'Сума поповнення ($) *' : 'Сума виведення ($) *'}
+                      {mode === 'deposit'
+                        ? tr('Сума поповнення ($) *', 'Deposit amount ($) *')
+                        : tr('Сума виведення ($) *', 'Withdrawal amount ($) *')}
                     </label>
                     <span className="text-purple-200/50 font-mono text-[11px]">
-                      Баланс: <span className="text-white font-semibold">${targetBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      {tr('Баланс:', 'Balance:')}{' '}
+                      <span className="text-white font-semibold">${targetBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </span>
                   </div>
 
@@ -349,7 +360,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    placeholder={mode === 'deposit' ? 'Напр., 1000' : 'Напр., 500'}
+                    placeholder={mode === 'deposit' ? tr('Напр., 1000', 'e.g., 1000') : tr('Напр., 500', 'e.g., 500')}
                     className={`glass-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-purple-200/35 ${
                       isWithdrawExceeding ? 'border-amber-400/50 focus:border-amber-400' : ''
                     }`}
@@ -357,7 +368,11 @@ export const DepositModal: React.FC<DepositModalProps> = ({
 
                   {isWithdrawExceeding && (
                     <p className="text-[11px] text-amber-300 mt-1">
-                      ⚠️ Сума виведення перевищує баланс вибраного портфелю (${targetBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+                      {tr(
+                        '⚠️ Сума виведення перевищує баланс вибраного портфелю',
+                        '⚠️ Withdrawal amount exceeds the selected portfolio balance'
+                      )}{' '}
+                      (${targetBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                     </p>
                   )}
 
@@ -421,7 +436,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                               onClick={() => setAmount(String(targetBalance))}
                               className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 hover:text-white transition-colors cursor-pointer"
                             >
-                              Весь баланс
+                              {tr('Весь баланс', 'Max balance')}
                             </button>
                           </div>
                         )}
@@ -436,20 +451,20 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                     className="block text-[11px] font-medium text-purple-200/65 mb-1.5 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Calendar className="w-3 h-3 text-[#c49bff]" />
-                    <span>{mode === 'deposit' ? 'Дата поповнення' : 'Дата виведення'}</span>
+                    <span>{mode === 'deposit' ? tr('Дата поповнення', 'Deposit date') : tr('Дата виведення', 'Withdrawal date')}</span>
                   </label>
                   <GlassDateTimePicker
                     id="deposit-date-picker"
                     value={depositDate}
                     onChange={setDepositDate}
-                    placeholder="Оберіть дату"
+                    placeholder={tr('Оберіть дату', 'Select date')}
                   />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-medium text-purple-200/65 mb-1.5 flex items-center gap-1.5">
                     <FileText className="w-3 h-3 text-[#c49bff]" />
-                    <span>Нотатка (необов&apos;язково)</span>
+                    <span>{tr("Нотатка (необов'язково)", 'Note (optional)')}</span>
                   </label>
                   <input
                     type="text"
@@ -458,8 +473,8 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                     onChange={(e) => setNote(e.target.value)}
                     placeholder={
                       mode === 'deposit'
-                        ? 'Напр., Поповнення з карти або OKX'
-                        : 'Напр., Вивід на карту, біржу, витрати'
+                        ? tr('Напр., Поповнення з карти або OKX', 'e.g., Card deposit or OKX')
+                        : tr('Напр., Вивід на карту, біржу, витрати', 'e.g., Withdrawal to card, exchange, expenses')
                     }
                     className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-purple-200/35"
                   />
@@ -478,12 +493,12 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                 {mode === 'withdraw' ? (
                   <>
                     <ArrowUpRight className="w-4 h-4 text-rose-300" />
-                    <span>{saving ? 'Збереження...' : 'Вивести кошти з портфеля'}</span>
+                    <span>{saving ? tr('Збереження...', 'Saving...') : tr('Вивести кошти з портфеля', 'Withdraw from Portfolio')}</span>
                   </>
                 ) : (
                   <>
                     <Plus className="w-4 h-4" />
-                    <span>{saving ? 'Збереження...' : 'Внести депозит'}</span>
+                    <span>{saving ? tr('Збереження...', 'Saving...') : tr('Внести депозит', 'Add Deposit')}</span>
                   </>
                 )}
               </button>
@@ -493,7 +508,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
             <div className="lg:col-span-7 glass-card-subtle rounded-2xl flex flex-col overflow-hidden min-h-[300px] lg:h-[380px]">
               <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.06] bg-white/[0.015]">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-semibold text-white">Історія операцій</h3>
+                  <h3 className="text-xs font-semibold text-white">{tr('Історія операцій', 'Transaction History')}</h3>
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-purple-200/70">
                     {filteredDeposits.length}
                   </span>
@@ -503,9 +518,9 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                   <div className="inline-flex p-0.5 rounded-lg bg-white/[0.04] border border-white/[0.07] text-[11px]">
                     {(
                       [
-                        { id: 'all', label: 'Усі' },
-                        { id: 'in', label: 'Внесення' },
-                        { id: 'out', label: 'Виведення' },
+                        { id: 'all', label: tr('Усі', 'All') },
+                        { id: 'in', label: tr('Внесення', 'Deposits') },
+                        { id: 'out', label: tr('Виведення', 'Withdrawals') },
                       ] as const
                     ).map((f) => (
                       <button
@@ -532,15 +547,15 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                   </div>
                   <div className="text-xs font-medium text-purple-100/80">
                     {historyFilter === 'out'
-                      ? 'Ще немає операцій виведення'
+                      ? tr('Ще немає операцій виведення', 'No withdrawals yet')
                       : historyFilter === 'in'
-                      ? 'Ще немає операцій поповнення'
-                      : 'Ще немає операцій депозиту'}
+                      ? tr('Ще немає операцій поповнення', 'No deposits yet')
+                      : tr('Ще немає операцій депозиту', 'No deposit transactions yet')}
                   </div>
                   <p className="text-[11px] text-purple-200/45 mt-1 max-w-xs">
                     {mode === 'withdraw'
-                      ? 'Оформіть перше виведення коштів ліворуч або імпортуйте історію.'
-                      : 'Додайте перше поповнення ліворуч або імпортуйте CSV-історію.'}
+                      ? tr('Оформіть перше виведення коштів ліворуч або імпортуйте історію.', 'Create your first withdrawal on the left or import history.')
+                      : tr('Додайте перше поповнення ліворуч або імпортуйте CSV-історію.', 'Add your first deposit on the left or import CSV history.')}
                   </p>
                 </div>
               ) : (
@@ -570,10 +585,10 @@ export const DepositModal: React.FC<DepositModalProps> = ({
 
                           <div className="min-w-0">
                             <div className="text-xs font-medium text-white truncate">
-                              {dep.note || (isPositive ? 'Поповнення депозиту' : 'Виведення коштів')}
+                              {dep.note || (isPositive ? tr('Поповнення депозиту', 'Deposit') : tr('Виведення коштів', 'Withdrawal'))}
                             </div>
                             <div className="flex items-center gap-2 text-[11px] text-purple-200/50 font-mono mt-0.5 flex-wrap">
-                              <span>{formatDisplayDate(dep.deposit_date)}</span>
+                              <span>{formatDisplayDateTime(dep.deposit_date, true, dateLocale)}</span>
                               {!activeAccountId &&
                                 accounts.length > 1 &&
                                 dep.account_id &&
@@ -612,7 +627,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                                 type="button"
                                 disabled={deletingId === dep.id}
                                 onClick={() => handleDelete(dep.id)}
-                                title="Підтвердити видалення"
+                                title={tr('Підтвердити видалення', 'Confirm deletion')}
                                 className="p-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/35 transition-colors cursor-pointer disabled:opacity-40"
                               >
                                 <Check className="w-3.5 h-3.5" />
@@ -621,7 +636,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                                 type="button"
                                 disabled={deletingId === dep.id}
                                 onClick={() => setConfirmDeleteId(null)}
-                                title="Скасувати"
+                                title={tr('Скасувати', 'Cancel')}
                                 className="p-1.5 rounded-lg bg-white/[0.06] text-purple-200/70 hover:text-white transition-colors cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -632,7 +647,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                               type="button"
                               disabled={deletingId === dep.id}
                               onClick={() => setConfirmDeleteId(dep.id)}
-                              title="Видалити запис"
+                              title={tr('Видалити запис', 'Delete record')}
                               className="p-1.5 rounded-lg text-purple-200/40 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-40"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

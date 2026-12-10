@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import type { AnalyticsData, BreakdownItem, DailyActivityItem } from '../types';
 import { OverallCapitalStrip } from './OverallCapitalStrip';
+import { useLanguage } from '../context/LanguageContext';
 import { CalendarDays } from 'lucide-react';
 import {
   AreaChart,
@@ -60,6 +61,7 @@ const CustomEquityTooltip: React.FC<{ active?: boolean; payload?: EquityTooltipP
   active,
   payload,
 }) => {
+  const { tr } = useLanguage();
   if (!active || !payload?.length || !payload[0]?.payload) return null;
   const data = payload[0].payload;
   return (
@@ -67,7 +69,7 @@ const CustomEquityTooltip: React.FC<{ active?: boolean; payload?: EquityTooltipP
       <div className="text-purple-200/60 mb-1 font-mono text-[10px]">{data.date}</div>
       <div className="font-bold text-white mb-0.5">{data.symbol}</div>
       <div className="font-mono text-purple-200">
-        Угода:{' '}
+        {tr('Угода:', 'Trade:')}{' '}
         <span className={data.pnl >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
           {formatSignedUsd(data.pnl)}
         </span>
@@ -94,6 +96,7 @@ const BarPnlTooltip: React.FC<{ active?: boolean; payload?: BarTooltipPayloadIte
   active,
   payload,
 }) => {
+  const { tr } = useLanguage();
   if (!active || !payload?.length) return null;
   const item = payload[0]?.payload;
   const pnl = Number(item?.total_pnl ?? payload[0]?.value ?? 0);
@@ -114,7 +117,7 @@ const BarPnlTooltip: React.FC<{ active?: boolean; payload?: BarTooltipPayloadIte
       </div>
       {typeof item?.trades_count === 'number' && (
         <div className="mt-1 pt-1 border-t border-white/[0.08] flex items-center justify-between gap-3 text-[11px] text-purple-200/60 font-mono">
-          <span>Угод: {item.trades_count}</span>
+          <span>{tr('Угод:', 'Trades:')} {item.trades_count}</span>
           {typeof item.win_rate === 'number' && <span>WR: {item.win_rate}%</span>}
         </div>
       )}
@@ -128,11 +131,19 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
   selectedMonth = '',
   onSelectMonth,
   onOpenDeposits,
-  pageTitle = 'Аналітика',
-  pageSubtitle = 'Скільки ви заробляєте, утримуєте та де ваша перевага на ринку.',
+  pageTitle,
+  pageSubtitle,
   defaultSubTab = 'bento',
   onGoToCalendar,
 }) => {
+  const { tr, dateLocale } = useLanguage();
+  const resolvedPageTitle = pageTitle ?? tr('Аналітика', 'Analytics');
+  const resolvedPageSubtitle =
+    pageSubtitle ??
+    tr(
+      'Скільки ви заробляєте, утримуєте та де ваша перевага на ринку.',
+      'How much you earn, retain, and where your edge is in the market.'
+    );
   const [subTab, setSubTab] = useState<'bento' | 'months' | 'equity' | 'setups'>(defaultSubTab);
   const [breakdownMode, setBreakdownMode] = useState<'market' | 'symbol' | 'tag'>('market');
   const [hoveredDay, setHoveredDay] = useState<DailyActivityItem | null>(null);
@@ -191,7 +202,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
         const dd = String(curr.getDate()).padStart(2, '0');
         const dateStr = `${yyyy}-${mm}-${dd}`;
         if (d === 0) {
-          weekLabel = curr.toLocaleDateString('uk-UA', { month: 'short', day: 'numeric' });
+          weekLabel = curr.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric' });
         }
         weekDays.push({
           dateStr,
@@ -202,13 +213,13 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
       weeks.push({ label: weekLabel, days: weekDays });
     }
     return weeks;
-  }, [analytics?.daily_activity, selectedMonth]);
+  }, [analytics?.daily_activity, selectedMonth, dateLocale]);
 
   if (loading || !analytics) {
     return (
       <div className="p-16 text-center text-purple-200/60">
         <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#c49bff] mb-3" />
-        <p className="text-xs font-medium">Завантаження аналітики...</p>
+        <p className="text-xs font-medium">{tr('Завантаження аналітики...', 'Loading analytics...')}</p>
       </div>
     );
   }
@@ -230,7 +241,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
   } = analytics;
 
   const activeMonthObj = available_months.find((m) => m.month === selectedMonth);
-  const periodLabel = activeMonthObj ? activeMonthObj.label : 'Весь час';
+  const periodLabel = activeMonthObj ? activeMonthObj.label : tr('Весь час', 'All time');
   const isOverallPositive = overall_total_pnl >= 0;
   const isPeriodPositive = summary.total_pnl >= 0;
 
@@ -264,9 +275,9 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
       <div>
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight text-white">{pageTitle}</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-white">{resolvedPageTitle}</h1>
             <p className="text-sm text-purple-200/50 mt-1">
-              {pageSubtitle} Звітний період:{' '}
+              {resolvedPageSubtitle} {tr('Звітний період:', 'Reporting period:')}{' '}
               <span className="text-[#c49bff] font-semibold">{periodLabel}</span>
             </p>
           </div>
@@ -329,7 +340,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                   : 'bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] text-purple-200/75 hover:text-white'
               }`}
             >
-              Весь час
+              {tr('Весь час', 'All time')}
             </button>
           </div>
         )}
@@ -343,7 +354,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                 : 'border-transparent text-purple-200/50 hover:text-purple-100'
             }`}
           >
-            Загальний огляд
+            {tr('Загальний огляд', 'Overview')}
           </button>
           <button
             onClick={() => setSubTab('months')}
@@ -353,7 +364,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                 : 'border-transparent text-purple-200/50 hover:text-purple-100'
             }`}
           >
-            Помісячний звіт ({available_months.length})
+            {tr('Помісячний звіт', 'Monthly Report')} ({available_months.length})
           </button>
           <button
             onClick={() => setSubTab('equity')}
@@ -363,7 +374,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                 : 'border-transparent text-purple-200/50 hover:text-purple-100'
             }`}
           >
-            Крива капіталу
+            {tr('Крива капіталу', 'Equity Curve')}
           </button>
           <button
             onClick={() => setSubTab('setups')}
@@ -373,7 +384,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                 : 'border-transparent text-purple-200/50 hover:text-purple-100'
             }`}
           >
-            Сетапи і дні тижня
+            {tr('Сетапи і дні тижня', 'Setups & Weekdays')}
           </button>
         </div>
       </div>
@@ -409,34 +420,34 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
               <div className="text-[11px] text-purple-200/45 mt-1.5">
                 {summary.period_cumulative_deposits > 0 ? (
                   <span>
-                    Депозит періоду: ${formatUsd(summary.period_cumulative_deposits)}
-                    {summary.period_deposits > 0 && ` (+$${formatUsd(summary.period_deposits)} внесено)`}
+                    {tr('Депозит періоду:', 'Period deposit:')} ${formatUsd(summary.period_cumulative_deposits)}
+                    {summary.period_deposits > 0 && ` (+$${formatUsd(summary.period_deposits)} ${tr('внесено', 'deposited')})`}
                   </span>
                 ) : (
                   <span>
-                    Середня угода: {summary.average_trade >= 0 ? '+' : '-'}${formatUsd(summary.average_trade)}
+                    {tr('Середня угода:', 'Avg trade:')} {summary.average_trade >= 0 ? '+' : '-'}${formatUsd(summary.average_trade)}
                   </span>
                 )}
               </div>
             </div>
 
             <div className="glass-panel rounded-2xl p-5">
-              <div className="text-xs text-purple-200/55 font-medium">Угод за період</div>
+              <div className="text-xs text-purple-200/55 font-medium">{tr('Угод за період', 'Period Trades')}</div>
               <div className="text-2xl font-bold font-mono text-white mt-1.5">
                 {summary.total_trades}
               </div>
               <div className="text-[11px] text-purple-200/45 mt-1.5">
-                {summary.winning_trades} прибуткових • {summary.losing_trades} збиткових
+                {summary.winning_trades} {tr('прибуткових', 'winning')} • {summary.losing_trades} {tr('збиткових', 'losing')}
               </div>
             </div>
 
             <div className="glass-panel rounded-2xl p-5">
-              <div className="text-xs text-purple-200/55 font-medium">Вінрейт періоду</div>
+              <div className="text-xs text-purple-200/55 font-medium">{tr('Вінрейт періоду', 'Period Win Rate')}</div>
               <div className="text-2xl font-bold font-mono text-white mt-1.5">
                 {summary.win_rate}%
               </div>
               <div className="text-[11px] text-purple-200/45 mt-1.5">
-                Найкраща: +${formatUsd(summary.best_trade)}
+                {tr('Найкраща:', 'Best:')} +${formatUsd(summary.best_trade)}
               </div>
             </div>
 
@@ -446,7 +457,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                 {summary.profit_factor}
               </div>
               <div className="text-[11px] text-purple-200/45 mt-1.5">
-                Дисципліна: {summary.rule_discipline_rate}%
+                {tr('Дисципліна:', 'Discipline:')} {summary.rule_discipline_rate}%
               </div>
             </div>
           </div>
@@ -457,9 +468,9 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-6">
                   <div>
-                    <h2 className="text-sm font-semibold text-white">За категоріями та активами</h2>
+                    <h2 className="text-sm font-semibold text-white">{tr('За категоріями та активами', 'By Category & Assets')}</h2>
                     <p className="text-xs text-purple-200/45 mt-0.5">
-                      Чистий результат та частка прибутку за кожним напрямком
+                      {tr('Чистий результат та частка прибутку за кожним напрямком', 'Net result and profit share by each direction')}
                     </p>
                   </div>
 
@@ -473,7 +484,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                           : 'text-purple-200/55 hover:text-white'
                       }`}
                     >
-                      Ринки
+                      {tr('Ринки', 'Markets')}
                     </button>
                     <button
                       onClick={() => setBreakdownMode('symbol')}
@@ -483,7 +494,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                           : 'text-purple-200/55 hover:text-white'
                       }`}
                     >
-                      Активи
+                      {tr('Активи', 'Assets')}
                     </button>
                     <button
                       onClick={() => setBreakdownMode('tag')}
@@ -493,7 +504,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                           : 'text-purple-200/55 hover:text-white'
                       }`}
                     >
-                      Теги
+                      {tr('Теги', 'Tags')}
                     </button>
                   </div>
                 </div>
@@ -501,7 +512,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                 {/* Horizontal Sleek Bars */}
                 {activeBreakdownList.length === 0 ? (
                   <div className="py-12 text-center text-xs text-purple-200/40">
-                    Ще немає закритих угод для відображення
+                    {tr('Ще немає закритих угод для відображення', 'No closed trades to display yet')}
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -548,8 +559,8 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
               </div>
 
               <div className="pt-5 mt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-purple-200/45">
-                <span>Всього закритих угод: {summary.total_trades}</span>
-                <span>Середня угода: {summary.average_trade >= 0 ? '+' : ''}${summary.average_trade}</span>
+                <span>{tr('Всього закритих угод:', 'Total closed trades:')} {summary.total_trades}</span>
+                <span>{tr('Середня угода:', 'Avg trade:')} {summary.average_trade >= 0 ? '+' : ''}${summary.average_trade}</span>
               </div>
             </div>
 
@@ -558,9 +569,9 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
               {/* TOP RIGHT CARD — Donut Ring Chart (Matches "Needs and wants") */}
               <div className="glass-panel rounded-2xl p-6">
                 <div className="mb-4">
-                  <h2 className="text-sm font-semibold text-white">Ефективність та Win Rate</h2>
+                  <h2 className="text-sm font-semibold text-white">{tr('Ефективність та Win Rate', 'Performance & Win Rate')}</h2>
                   <p className="text-xs text-purple-200/45 mt-0.5">
-                    Співвідношення прибуткових і збиткових угод
+                    {tr('Співвідношення прибуткових і збиткових угод', 'Ratio of winning to losing trades')}
                   </p>
                 </div>
 
@@ -606,7 +617,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center space-x-2">
                         <span className="w-2 h-2 rounded-full bg-[#c49bff]" />
-                        <span className="text-purple-100/80">Прибуток ({summary.winning_trades})</span>
+                        <span className="text-purple-100/80">{tr('Прибуток', 'Profit')} ({summary.winning_trades})</span>
                       </div>
                       <span className="font-mono font-semibold text-white">
                         +${formatUsd(summary.gross_profit)}
@@ -616,7 +627,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center space-x-2">
                         <span className="w-2 h-2 rounded-full bg-white/25" />
-                        <span className="text-purple-100/60">Збитки ({summary.losing_trades})</span>
+                        <span className="text-purple-100/60">{tr('Збитки', 'Loss')} ({summary.losing_trades})</span>
                       </div>
                       <span className="font-mono font-semibold text-purple-200/75">
                         -${formatUsd(summary.gross_loss)}
@@ -624,7 +635,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                     </div>
 
                     <p className="text-[11px] text-purple-200/45 pt-2 border-t border-white/[0.06] leading-relaxed">
-                      Profit Factor: <strong className="text-purple-200">{summary.profit_factor}</strong> • Дисципліна: <strong className="text-purple-200">{summary.rule_discipline_rate}%</strong>
+                      Profit Factor: <strong className="text-purple-200">{summary.profit_factor}</strong> • {tr('Дисципліна:', 'Discipline:')} <strong className="text-purple-200">{summary.rule_discipline_rate}%</strong>
                     </p>
                   </div>
                 </div>
@@ -633,9 +644,9 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
               {/* MIDDLE RIGHT CARD — Direction & Top Setup (Matches "Who spent it") */}
               <div className="glass-panel rounded-2xl p-6 flex-1">
                 <div className="mb-4">
-                  <h2 className="text-sm font-semibold text-white">За напрямком та угодами</h2>
+                  <h2 className="text-sm font-semibold text-white">{tr('За напрямком та угодами', 'By Direction & Trades')}</h2>
                   <p className="text-xs text-purple-200/45 mt-0.5">
-                    Long / Short та найсильніший сетап
+                    {tr('Long / Short та найсильніший сетап', 'Long / Short & top setup')}
                   </p>
                 </div>
 
@@ -696,7 +707,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <h2 className="text-sm font-semibold text-white whitespace-nowrap">Торгівля по днях</h2>
+                  <h2 className="text-sm font-semibold text-white whitespace-nowrap">{tr('Торгівля по днях', 'Daily Trading Activity')}</h2>
                   {onGoToCalendar && (
                     <button
                       type="button"
@@ -704,13 +715,13 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                       className="text-xs text-[#c49bff] hover:text-[#d8b4fe] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                      <span className="hidden sm:inline">Відкрити повний календар PnL →</span>
-                      <span className="sm:hidden">Повний календар PnL →</span>
+                      <span className="hidden sm:inline">{tr('Відкрити повний календар PnL →', 'Open full PnL calendar →')}</span>
+                      <span className="sm:hidden">{tr('Повний календар PnL →', 'Full PnL calendar →')}</span>
                     </button>
                   )}
                 </div>
                 <p className="text-xs text-purple-200/45 mt-0.5">
-                  Останні 12 тижнів активності • наведення показує денний PnL
+                  {tr('Останні 12 тижнів активності • наведення показує денний PnL', 'Last 12 weeks of activity • hover to view daily PnL')}
                 </p>
               </div>
 
@@ -721,16 +732,16 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                     <span className={hoveredDay.total_pnl >= 0 ? 'text-[#c49bff] font-bold' : 'text-rose-400 font-bold'}>
                       {hoveredDay.total_pnl >= 0 ? '+' : ''}${hoveredDay.total_pnl}
                     </span>
-                    <span className="text-purple-200/40">({hoveredDay.trades_count} угод)</span>
+                    <span className="text-purple-200/40">({hoveredDay.trades_count} {tr('угод', 'trades')})</span>
                   </div>
                 ) : (
                   <div className="flex items-center space-x-2 text-[10px] text-purple-200/45">
-                    <span>Збиток</span>
+                    <span>{tr('Збиток', 'Loss')}</span>
                     <span className="w-2.5 h-2.5 rounded-[3px] bg-rose-500/50" />
                     <span className="w-2.5 h-2.5 rounded-[3px] bg-white/[0.05]" />
                     <span className="w-2.5 h-2.5 rounded-[3px] bg-[#7c3aed]/60" />
                     <span className="w-2.5 h-2.5 rounded-[3px] bg-[#c49bff]" />
-                    <span>Прибуток</span>
+                    <span>{tr('Прибуток', 'Profit')}</span>
                   </div>
                 )}
               </div>
@@ -755,7 +766,15 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
 
                 {/* 7 Rows (Mon - Sun) */}
                 <div className="space-y-1.5">
-                  {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map((dayLabel, dIdx) => (
+                  {[
+                    tr('Пн', 'Mon'),
+                    tr('Вт', 'Tue'),
+                    tr('Ср', 'Wed'),
+                    tr('Чт', 'Thu'),
+                    tr('Пт', 'Fri'),
+                    tr('Сб', 'Sat'),
+                    tr('Нд', 'Sun'),
+                  ].map((dayLabel, dIdx) => (
                     <div key={dayLabel} className="flex items-center gap-1.5">
                       <div className="w-7 text-[10px] text-purple-200/40 font-medium shrink-0">
                         {dIdx % 2 === 0 ? dayLabel : ''}
@@ -812,13 +831,16 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
           <div className="glass-panel rounded-2xl p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-5 border-b border-white/[0.07] gap-3">
               <div>
-                <h3 className="text-base font-bold text-white">Порівняння звітних місяців</h3>
+                <h3 className="text-base font-bold text-white">{tr('Порівняння звітних місяців', 'Monthly Comparison')}</h3>
                 <p className="text-xs text-purple-200/45 mt-0.5">
-                  Кожен календарний місяць формує окремий звітний період. Натисніть на рядок, щоб відкрити аналітику місяця.
+                  {tr(
+                    'Кожен календарний місяць формує окремий звітний період. Натисніть на рядок, щоб відкрити аналітику місяця.',
+                    'Each calendar month forms a separate reporting period. Click a row to open monthly analytics.'
+                  )}
                 </p>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-purple-200/55">Загальний PnL (весь час)</div>
+                <div className="text-[11px] text-purple-200/55">{tr('Загальний PnL (весь час)', 'Total PnL (all time)')}</div>
                 <div
                   className={`font-mono text-xl font-bold ${
                     isOverallPositive ? 'text-[#c49bff]' : 'text-rose-400'
@@ -831,7 +853,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
 
             {available_months.length === 0 ? (
               <div className="py-12 text-center text-xs text-purple-200/45">
-                Немає даних для помісячного звіту
+                {tr('Немає даних для помісячного звіту', 'No data for monthly report')}
               </div>
             ) : (
               <div className="space-y-6">
@@ -871,14 +893,14 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-white/[0.07] text-[11px] uppercase tracking-wider text-purple-200/45">
-                        <th className="py-3 px-3">Період</th>
-                        <th className="py-3 px-3 text-right">Угод</th>
+                        <th className="py-3 px-3">{tr('Період', 'Period')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Угод', 'Trades')}</th>
                         <th className="py-3 px-3 text-right">W / L</th>
                         <th className="py-3 px-3 text-right">Win Rate</th>
                         <th className="py-3 px-3 text-right">Profit Factor</th>
-                        <th className="py-3 px-3 text-right">Депозит (накоп.)</th>
-                        <th className="py-3 px-3 text-right">Ріст (%)</th>
-                        <th className="py-3 px-3 text-right">PnL періоду</th>
+                        <th className="py-3 px-3 text-right">{tr('Депозит (накоп.)', 'Deposit (cum.)')}</th>
+                        <th className="py-3 px-3 text-right">{tr('Ріст (%)', 'Growth (%)')}</th>
+                        <th className="py-3 px-3 text-right">{tr('PnL періоду', 'Period PnL')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.05]">
@@ -902,7 +924,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                               <span>{m.label}</span>
                               {isSelected && (
                                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#c49bff]/20 text-[#d8b4fe] border border-[#c49bff]/30">
-                                  Активний
+                                  {tr('Активний', 'Active')}
                                 </span>
                               )}
                             </td>
@@ -924,7 +946,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                               {m.cumulative_deposits > 0 ? `$${formatUsd(m.cumulative_deposits)}` : '—'}
                               {m.deposits_amount > 0 && (
                                 <span className="block text-[10px] text-[#c49bff]">
-                                  +${formatUsd(m.deposits_amount)} у міс.
+                                  +${formatUsd(m.deposits_amount)} {tr('у міс.', 'in mo.')}
                                 </span>
                               )}
                             </td>
@@ -955,13 +977,13 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                     <tfoot>
                       <tr className="border-t border-white/[0.12] bg-white/[0.02]">
                         <td className="py-3.5 px-3 font-bold text-white">
-                          Разом за весь час
+                          {tr('Разом за весь час', 'All-Time Total')}
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono font-bold text-white">
                           {overall_total_trades}
                         </td>
                         <td className="py-3.5 px-3 text-right text-purple-200/45" colSpan={3}>
-                          Окремий підсумок усіх закритих періодів
+                          {tr('Окремий підсумок усіх закритих періодів', 'Combined summary of all closed periods')}
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono font-bold text-white">
                           ${formatUsd(total_deposits)}
@@ -1002,9 +1024,9 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
           <div className="glass-panel rounded-2xl p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-white/[0.07] gap-2">
               <div>
-                <h3 className="text-base font-bold text-white">Крива капіталу (Equity Curve)</h3>
+                <h3 className="text-base font-bold text-white">{tr('Крива капіталу (Equity Curve)', 'Equity Curve')}</h3>
                 <p className="text-xs text-purple-200/45 mt-0.5">
-                  Накопичувальний результат по всіх закритих позиціях
+                  {tr('Накопичувальний результат по всіх закритих позиціях', 'Cumulative result across all closed positions')}
                 </p>
               </div>
               <div className="font-mono text-xl font-bold text-[#c49bff]">
@@ -1014,7 +1036,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
 
             {equity_curve.length === 0 ? (
               <div className="h-72 flex items-center justify-center text-purple-200/40 text-xs">
-                Немає закритих угод для побудови графіка
+                {tr('Немає закритих угод для побудови графіка', 'No closed trades to build chart')}
               </div>
             ) : (
               <div className="h-80 w-full">
@@ -1064,7 +1086,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
       {subTab === 'setups' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="glass-panel rounded-2xl p-6">
-            <h3 className="text-sm font-semibold text-white mb-4">Ефективність за днями тижня</h3>
+            <h3 className="text-sm font-semibold text-white mb-4">{tr('Ефективність за днями тижня', 'Performance by Weekday')}</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={by_day_of_week}>
@@ -1086,11 +1108,11 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
           </div>
 
           <div className="glass-panel rounded-2xl p-6">
-            <h3 className="text-sm font-semibold text-white mb-4">Результативність торгових сетапів</h3>
+            <h3 className="text-sm font-semibold text-white mb-4">{tr('Результативність торгових сетапів', 'Trading Setup Performance')}</h3>
             <div className="divide-y divide-white/[0.06] text-xs max-h-64 overflow-y-auto pr-1">
               {by_tag.length === 0 ? (
                 <div className="py-10 text-center text-purple-200/40">
-                  Додайте теги до угод для аналізу сетапів
+                  {tr('Додайте теги до угод для аналізу сетапів', 'Add tags to trades to analyze setups')}
                 </div>
               ) : (
                 by_tag.map((item) => (
@@ -1100,7 +1122,7 @@ export const InsightsBento: React.FC<InsightsBentoProps> = ({
                         #{item.name}
                       </span>
                       <span className="text-purple-200/50 text-[11px]">
-                        {item.trades_count} угод • {item.win_rate}% WR
+                        {item.trades_count} {tr('угод', 'trades')} • {item.win_rate}% WR
                       </span>
                     </div>
                     <span

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeMode } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import type { NavTab } from './Sidebar';
 import {
   Search,
@@ -38,6 +39,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const { user, logout } = useAuth();
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const { lang, setLang, toggleLang, tr } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
 
@@ -88,7 +90,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <button
         type="button"
         onClick={onOpenMobileMenu}
-        aria-label="Відкрити меню"
+        aria-label={tr('Відкрити меню', 'Open menu')}
         className="order-1 md:hidden w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white/[0.04] border border-white/[0.08] text-purple-200/70 hover:text-white cursor-pointer shrink-0"
       >
         <Menu className="w-5 h-5" />
@@ -103,14 +105,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Пошук угод, символів, тегів..."
+            placeholder={tr('Пошук угод, символів, тегів...', 'Search trades, symbols, tags...')}
             className="glass-input w-full h-9 sm:h-10 rounded-full pl-10 sm:pl-11 pr-9 sm:pr-14 text-xs text-white placeholder-purple-200/40"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              aria-label="Очистити пошук"
+              aria-label={tr('Очистити пошук', 'Clear search')}
               className="p-1 text-purple-200/50 hover:text-white absolute right-2.5 top-1/2 -translate-y-1/2 z-10 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -132,7 +134,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             setOpenMenu(null);
             onOpenNewTrade();
           }}
-          title="Додати нову угоду"
+          title={tr('Додати нову угоду', 'Add new trade')}
           className="accent-pill w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -145,17 +147,27 @@ export const TopBar: React.FC<TopBarProps> = ({
             setOpenMenu(null);
             onOpenDeposits();
           }}
-          title="Депозит та поповнення"
+          title={tr('Депозит та поповнення', 'Deposits & Withdrawals')}
           className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-200/70 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
         >
           <Wallet className="w-4 h-4" />
         </button>
 
-        {/* 2. REST API Menu (</>) — hidden below lg since also accessible in Sidebar */}
+        {/* 2. Language Switcher (UA / EN) */}
+        <button
+          type="button"
+          onClick={toggleLang}
+          title={tr('Switch to English', 'Перемкнути на українську')}
+          className="hidden lg:flex w-10 h-10 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-200/80 hover:text-white text-[11px] font-bold tracking-wide items-center justify-center transition-colors cursor-pointer"
+        >
+          {lang === 'uk' ? 'UA' : 'EN'}
+        </button>
+
+        {/* 2.5 REST API Menu (</>) — hidden below lg since also accessible in Sidebar */}
         <button
           type="button"
           onClick={() => setOpenMenu((prev) => (prev === 'api' ? null : 'api'))}
-          title="REST API та OpenAPI"
+          title={tr('REST API та OpenAPI', 'REST API & OpenAPI')}
           className={`hidden lg:flex w-10 h-10 rounded-full border items-center justify-center transition-colors cursor-pointer ${
             openMenu === 'api'
               ? 'bg-[#c49bff]/20 border-[#c49bff]/50 text-[#c49bff]'
@@ -169,7 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => setOpenMenu((prev) => (prev === 'theme' ? null : 'theme'))}
-          title="Змінити тему (Світла / Темна / Системна)"
+          title={tr('Змінити тему (Світла / Темна / Системна)', 'Change theme (Light / Dark / System)')}
           className={`hidden lg:flex w-10 h-10 rounded-full border items-center justify-center transition-colors cursor-pointer ${
             openMenu === 'theme'
               ? 'bg-[#c49bff]/20 border-[#c49bff]/50 text-[#c49bff]'
@@ -189,7 +201,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => setOpenMenu((prev) => (prev === 'profile' ? null : 'profile'))}
-          title="Профіль користувача"
+          title={tr('Профіль користувача', 'User profile')}
           className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border font-bold text-xs flex items-center justify-center transition-all cursor-pointer ${
             openMenu === 'profile'
               ? 'bg-[#c49bff] text-[#110820] border-[#c49bff]'
@@ -204,7 +216,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <div className="absolute right-0 sm:right-20 top-13 w-60 max-w-[calc(100vw-2rem)] glass-popover rounded-2xl p-2 z-50">
             <div className="px-3 py-2 border-b border-white/[0.06] mb-1">
               <div className="text-xs font-semibold text-white">REST API</div>
-              <div className="text-[10px] text-purple-200/45">Документація та інтеграція</div>
+              <div className="text-[10px] text-purple-200/45">{tr('Документація та інтеграція', 'Documentation & integration')}</div>
             </div>
 
             <a
@@ -230,7 +242,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             >
               <div className="flex items-center space-x-2.5">
                 <Code2 className="w-3.5 h-3.5 text-[#c49bff]" />
-                <span>OpenAPI JSON схема</span>
+                <span>{tr('OpenAPI JSON схема', 'OpenAPI JSON Schema')}</span>
               </div>
               <ExternalLink className="w-3 h-3 text-purple-200/40" />
             </a>
@@ -246,7 +258,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ) : (
                   <Copy className="w-3.5 h-3.5 text-[#c49bff]" />
                 )}
-                <span>{copiedApi ? 'Скопійовано!' : 'Копіювати API URL'}</span>
+                <span>{copiedApi ? tr('Скопійовано!', 'Copied!') : tr('Копіювати API URL', 'Copy API URL')}</span>
               </div>
             </button>
           </div>
@@ -257,18 +269,18 @@ export const TopBar: React.FC<TopBarProps> = ({
         {openMenu === 'theme' && (
           <div className="absolute right-0 sm:right-10 top-13 w-64 max-w-[calc(100vw-2rem)] glass-popover rounded-2xl p-2 z-50">
             <div className="px-3 py-2 border-b border-white/[0.06] mb-1">
-              <div className="text-xs font-semibold text-white">Тема оформлення</div>
+              <div className="text-xs font-semibold text-white">{tr('Тема оформлення', 'Appearance')}</div>
               <div className="text-[10px] text-purple-200/45">
-                Активна: {resolvedTheme === 'light' ? 'Світла' : 'Темна'}
-                {theme === 'system' ? ' (авто)' : ''}
+                {tr('Активна:', 'Active:')} {resolvedTheme === 'light' ? tr('Світла', 'Light') : tr('Темна', 'Dark')}
+                {theme === 'system' ? tr(' (авто)', ' (auto)') : ''}
               </div>
             </div>
 
             {(
               [
-                { id: 'light', label: 'Світла тема', desc: 'Повітряний фіолетовий glass', icon: Sun },
-                { id: 'dark', label: 'Темна тема', desc: 'Глибокий нічний glass', icon: Moon },
-                { id: 'system', label: 'Системний режим', desc: 'Як у налаштуваннях ОС', icon: Monitor },
+                { id: 'light', label: tr('Світла тема', 'Light theme'), desc: tr('Повітряний фіолетовий glass', 'Airy lavender glass'), icon: Sun },
+                { id: 'dark', label: tr('Темна тема', 'Dark theme'), desc: tr('Глибокий нічний glass', 'Deep midnight glass'), icon: Moon },
+                { id: 'system', label: tr('Системний режим', 'System default'), desc: tr('Як у налаштуваннях ОС', 'Matches OS settings'), icon: Monitor },
               ] as {
                 id: ThemeMode;
                 label: string;
@@ -326,7 +338,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               }}
               className="w-full text-left px-3 py-2 rounded-xl text-xs text-purple-100/80 hover:text-white hover:bg-white/[0.05] transition-colors"
             >
-              Огляд портфелю
+              {tr('Огляд портфелю', 'Portfolio Overview')}
             </button>
             <button
               type="button"
@@ -336,7 +348,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               }}
               className="w-full text-left px-3 py-2 rounded-xl text-xs text-purple-100/80 hover:text-white hover:bg-white/[0.05] transition-colors"
             >
-              Журнал угод
+              {tr('Журнал угод', 'Trade Journal')}
             </button>
             <button
               type="button"
@@ -346,7 +358,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               }}
               className="w-full text-left px-3 py-2 rounded-xl text-xs text-purple-100/80 hover:text-white hover:bg-white/[0.05] transition-colors"
             >
-              Психологія та правила
+              {tr('Психологія та правила', 'Psychology & Rules')}
             </button>
             <button
               type="button"
@@ -356,20 +368,49 @@ export const TopBar: React.FC<TopBarProps> = ({
               }}
               className="w-full text-left px-3 py-2 rounded-xl text-xs text-purple-100/80 hover:text-white hover:bg-white/[0.05] transition-colors"
             >
-              Імпорт даних
+              {tr('Імпорт даних', 'Import Data')}
             </button>
+
+            {/* Language Segmented Control inside Profile Menu */}
+            <div className="mt-1 pt-2 px-1.5 pb-1.5 border-t border-white/[0.06]">
+              <div className="text-[10px] uppercase tracking-wider text-purple-200/45 font-semibold px-1.5 mb-1.5">
+                {tr('Мова', 'Language')}
+              </div>
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+                {(
+                  [
+                    { id: 'uk', label: 'Українська' },
+                    { id: 'en', label: 'English' },
+                  ] as const
+                ).map((opt) => {
+                  const active = lang === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setLang(opt.id)}
+                      className={`py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        active ? 'accent-pill' : 'text-purple-200/65 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Theme Segmented Control inside Profile Menu */}
             <div className="mt-1 pt-2 px-1.5 pb-1.5 border-t border-white/[0.06]">
               <div className="text-[10px] uppercase tracking-wider text-purple-200/45 font-semibold px-1.5 mb-1.5">
-                Тема
+                {tr('Тема', 'Theme')}
               </div>
               <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.07]">
                 {(
                   [
-                    { id: 'light', label: 'Світла', icon: Sun },
-                    { id: 'dark', label: 'Темна', icon: Moon },
-                    { id: 'system', label: 'Авто', icon: Monitor },
+                    { id: 'light', label: tr('Світла', 'Light'), icon: Sun },
+                    { id: 'dark', label: tr('Темна', 'Dark'), icon: Moon },
+                    { id: 'system', label: tr('Авто', 'Auto'), icon: Monitor },
                   ] as { id: ThemeMode; label: string; icon: React.FC<{ className?: string }> }[]
                 ).map((opt) => {
                   const Icon = opt.icon;
@@ -403,7 +444,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Вийти з акаунту</span>
+                <span>{tr('Вийти з акаунту', 'Sign out')}</span>
               </button>
             </div>
           </div>

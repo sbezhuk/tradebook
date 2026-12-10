@@ -55,13 +55,14 @@ export const fromLocalInputToUtcIso = (localVal: string): string => {
  */
 export const formatDisplayDateTime = (
   val: string | Date | null | undefined,
-  includeTime = true
+  includeTime = true,
+  locale = 'uk-UA'
 ): string => {
   if (!val) return '';
   const d = val instanceof Date ? val : parseUtcDate(val);
   if (!d) return String(val || '');
   if (!includeTime) {
-    return d.toLocaleDateString('uk-UA');
+    return d.toLocaleDateString(locale);
   }
   const dd = pad2(d.getDate());
   const mm = pad2(d.getMonth() + 1);

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import type { SummaryStats, TradingAccount } from '../types';
 import {
   LayoutGrid,
@@ -63,6 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { user, logout } = useAuth();
+  const { tr } = useLanguage();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
 
@@ -92,26 +94,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
     icon: React.FC<{ className?: string }>;
     badge?: number;
   }[] = [
-    { id: 'overview', label: 'Огляд', icon: LayoutGrid },
+    { id: 'overview', label: tr('Огляд', 'Overview'), icon: LayoutGrid },
     {
       id: 'trades',
-      label: 'Журнал угод',
+      label: tr('Журнал угод', 'Trade Journal'),
       icon: ArrowLeftRight,
       badge: stats?.open_trades ? stats.open_trades : undefined,
     },
     {
       id: 'calendar',
-      label: 'Календар PnL',
+      label: tr('Календар PnL', 'PnL Calendar'),
       icon: CalendarDays,
     },
-    { id: 'insights', label: 'Аналітика', icon: BarChart2 },
+    { id: 'insights', label: tr('Аналітика', 'Analytics'), icon: BarChart2 },
     {
       id: 'setups',
-      label: 'Сетапи і теги',
+      label: tr('Сетапи і теги', 'Setups & Tags'),
       icon: Layers,
     },
-    { id: 'psychology', label: 'Психологія', icon: ShieldCheck },
-    { id: 'import', label: 'Імпорт', icon: UploadCloud },
+    { id: 'psychology', label: tr('Психологія', 'Psychology'), icon: ShieldCheck },
+    { id: 'import', label: tr('Імпорт', 'Import'), icon: UploadCloud },
   ];
 
   const initials = user?.username
@@ -160,7 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     TradeBook
                   </div>
                   <div className="text-[11px] text-purple-200/50 leading-tight">
-                    Щоденник трейдера
+                    {tr('Щоденник трейдера', 'Trading Journal')}
                   </div>
                 </div>
               )}
@@ -170,8 +172,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => (isMobileDrawer ? onCloseMobile?.() : onToggleCollapse?.())}
               className="p-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] text-purple-200/60 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
-              title={isCollapsed ? 'Розгорнути панель' : 'Згорнути панель'}
-              aria-label={isCollapsed ? 'Розгорнути панель' : 'Згорнути панель'}
+              title={isCollapsed ? tr('Розгорнути панель', 'Expand sidebar') : tr('Згорнути панель', 'Collapse sidebar')}
+              aria-label={isCollapsed ? tr('Розгорнути панель', 'Expand sidebar') : tr('Згорнути панель', 'Collapse sidebar')}
             >
               <PanelLeft className="w-3.5 h-3.5" />
             </button>
@@ -186,8 +188,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => (onOpenAccounts ? onOpenAccounts() : setAccountMenuOpen((v) => !v))}
                   title={
                     activeAccount
-                      ? `Акаунт: ${activeAccount.name}`
-                      : 'Усі акаунти (натисніть для керування)'
+                      ? tr(`Акаунт: ${activeAccount.name}`, `Account: ${activeAccount.name}`)
+                      : tr('Усі акаунти (натисніть для керування)', 'All accounts (click to manage)')
                   }
                   className="w-11 h-11 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] flex items-center justify-center relative cursor-pointer transition-colors"
                 >
@@ -215,12 +217,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-white truncate">
-                          {activeAccount ? activeAccount.name : 'Усі акаунти'}
+                          {activeAccount ? activeAccount.name : tr('Усі акаунти', 'All accounts')}
                         </div>
                         <div className="text-[10px] text-purple-200/50 truncate">
                           {activeAccount
-                            ? `${activeAccount.platform} • ${activeAccount.trades_count} угод`
-                            : `${accounts.length} ${accounts.length === 1 ? 'акаунт' : accounts.length < 5 ? 'акаунти' : 'акаунтів'} разом`}
+                            ? `${activeAccount.platform} • ${activeAccount.trades_count} ${tr('угод', 'trades')}`
+                            : tr(
+                                `${accounts.length} ${accounts.length === 1 ? 'акаунт' : accounts.length < 5 ? 'акаунти' : 'акаунтів'} разом`,
+                                `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'} total`
+                              )}
                         </div>
                       </div>
                     </div>
@@ -248,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <Briefcase className="w-3.5 h-3.5 text-[#c49bff] shrink-0" />
-                          <span className="text-xs font-semibold truncate">Усі акаунти</span>
+                          <span className="text-xs font-semibold truncate">{tr('Усі акаунти', 'All accounts')}</span>
                         </div>
                         {activeAccountId === null && (
                           <Check className="w-3.5 h-3.5 text-[#c49bff] shrink-0" />
@@ -306,7 +311,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             className="w-full px-2.5 py-2 rounded-xl text-xs font-semibold text-[#c49bff] hover:bg-[#c49bff]/10 flex items-center gap-2 transition-colors cursor-pointer"
                           >
                             <Settings2 className="w-3.5 h-3.5" />
-                            <span>Керувати акаунтами</span>
+                            <span>{tr('Керувати акаунтами', 'Manage accounts')}</span>
                           </button>
                         </div>
                       )}
@@ -407,8 +412,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onOpenDeposits}
-                title="Депозит та поповнення"
-                aria-label="Депозит та поповнення"
+                title={tr('Депозит та поповнення', 'Deposit & Top-up')}
+                aria-label={tr('Депозит та поповнення', 'Deposit & Top-up')}
                 className="w-11 h-11 rounded-xl bg-[#c49bff]/15 hover:bg-[#c49bff]/25 text-[#c49bff] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Wallet className="w-4 h-4" />
@@ -419,8 +424,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onOpenDonate}
-                title="Підтримати проєкт"
-                aria-label="Підтримати проєкт"
+                title={tr('Підтримати проєкт', 'Support the project')}
+                aria-label={tr('Підтримати проєкт', 'Support the project')}
                 className="w-11 h-11 rounded-xl bg-white/[0.04] hover:bg-[#c49bff]/15 border border-white/[0.06] hover:border-[#c49bff]/30 text-purple-200/70 hover:text-[#c49bff] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Heart className="w-4 h-4" />
@@ -438,8 +443,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   onClick={logout}
-                  title="Вийти"
-                  aria-label="Вийти"
+                  title={tr('Вийти', 'Log out')}
+                  aria-label={tr('Вийти', 'Log out')}
                   className="p-2 text-purple-200/50 hover:text-rose-400 hover:bg-white/[0.05] rounded-lg transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
@@ -453,7 +458,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="glass-card-subtle rounded-2xl p-3.5 space-y-2.5">
               <div>
                 <div className="text-[11px] font-medium text-purple-200/55">
-                  Загальний PnL (весь час)
+                  {tr('Загальний PnL (весь час)', 'Total PnL (all time)')}
                 </div>
                 <div className="flex items-baseline justify-between gap-2 mt-1">
                   <div
@@ -481,13 +486,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </div>
                 <div className="text-[11px] text-purple-200/45 mt-1">
-                  {displayOverallTrades} закритих угод загалом
+                  {displayOverallTrades} {tr('закритих угод загалом', 'closed trades total')}
                 </div>
               </div>
 
               <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-wider text-purple-200/50">Депозит</div>
+                  <div className="text-[10px] uppercase tracking-wider text-purple-200/50">{tr('Депозит', 'Deposit')}</div>
                   <div className="text-xs font-mono font-semibold text-white truncate">
                     ${totalDeposits.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
@@ -502,7 +507,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="px-2.5 py-1 rounded-lg bg-[#c49bff]/15 hover:bg-[#c49bff]/25 text-[#c49bff] text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
                   >
                     <Wallet className="w-3 h-3" />
-                    <span>+ Внести</span>
+                    <span>{tr('+ Внести', '+ Deposit')}</span>
                   </button>
                 )}
               </div>
@@ -520,7 +525,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <span className="flex items-center gap-2">
                   <Heart className="w-3.5 h-3.5 text-[#c49bff] group-hover:fill-[#c49bff]/30 transition-colors" />
-                  <span>Підтримати проєкт</span>
+                  <span>{tr('Підтримати проєкт', 'Support the project')}</span>
                 </span>
                 <span className="text-[10px] font-mono text-[#c49bff]/80">EVM</span>
               </button>
@@ -545,7 +550,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 <button
                   onClick={logout}
-                  title="Вийти"
+                  title={tr('Вийти', 'Log out')}
                   className="p-1.5 text-purple-200/50 hover:text-rose-400 hover:bg-white/[0.05] rounded-lg transition-colors shrink-0 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />

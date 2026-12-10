@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './context/AuthContext';
+import { useLanguage } from './context/LanguageContext';
 import { AuthView } from './components/AuthView';
 import { Sidebar } from './components/Sidebar';
 import type { NavTab } from './components/Sidebar';
@@ -64,6 +65,7 @@ const getInitialActiveAccountId = (): number | null => {
 
 export const AppContent: React.FC = () => {
   const { user, isLoading: authLoading } = useAuth();
+  const { tr } = useLanguage();
 
   const [currentTab, setCurrentTab] = useState<NavTab>('insights');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -379,7 +381,7 @@ export const AppContent: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center bg-[#090611] text-purple-200/70">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-9 w-9 border-b-2 border-[#c49bff] mb-3" />
-          <p className="text-xs font-medium tracking-wide">Завантаження TradeBook...</p>
+          <p className="text-xs font-medium tracking-wide">{tr('Завантаження TradeBook...', 'Loading TradeBook...')}</p>
         </div>
       </div>
     );
@@ -490,8 +492,8 @@ export const AppContent: React.FC = () => {
               onSelectMonth={handleSelectMonth}
               onOpenDeposits={handleOpenDeposits}
               onGoToCalendar={() => setCurrentTab('calendar')}
-              pageTitle="Аналітика"
-              pageSubtitle="Скільки ви заробляєте, утримуєте та де ваша перевага на ринку."
+              pageTitle={tr('Аналітика', 'Analytics')}
+              pageSubtitle={tr('Скільки ви заробляєте, утримуєте та де ваша перевага на ринку.', 'How much you earn, retain, and where your edge is in the market.')}
               defaultSubTab="bento"
             />
           )}
@@ -505,8 +507,8 @@ export const AppContent: React.FC = () => {
               onSelectMonth={handleSelectMonth}
               onOpenDeposits={handleOpenDeposits}
               onGoToCalendar={() => setCurrentTab('calendar')}
-              pageTitle="Сетапи та активність"
-              pageSubtitle="Аналіз ефективності ваших торгових формацій та днів тижня."
+              pageTitle={tr('Сетапи та активність', 'Setups & Activity')}
+              pageSubtitle={tr('Аналіз ефективності ваших торгових формацій та днів тижня.', 'Performance analysis of your trading setups and days of the week.')}
               defaultSubTab="setups"
             />
           )}
@@ -569,9 +571,9 @@ export const AppContent: React.FC = () => {
         accounts={accounts}
         isOpen={isDetailModalOpen}
         onClose={() => setIsDetailModalOpen(false)}
-        onEdit={(tr, closeMode) => {
+        onEdit={(trade, closeMode) => {
           setIsDetailModalOpen(false);
-          handleOpenEdit(tr, closeMode);
+          handleOpenEdit(trade, closeMode);
         }}
         onDelete={handleDeleteTrade}
       />

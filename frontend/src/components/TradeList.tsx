@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import type { Trade, MonthlySummaryItem, TradingAccount } from '../types';
 import { GlassSelect } from './GlassSelect';
 import { PaginationBar } from './PaginationBar';
@@ -68,6 +69,18 @@ export const TradeList: React.FC<TradeListProps> = ({
   onExportCsv,
   onFilterChange,
 }) => {
+  const { tr, dateLocale, lang } = useLanguage();
+  const formatMonthLabel = (m: MonthlySummaryItem) => {
+    if (lang !== 'en') return m.label;
+    const [y, mo] = m.month.split('-').map(Number);
+    if (y && mo) {
+      return new Date(y, mo - 1, 1).toLocaleDateString(dateLocale, {
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+    return m.label;
+  };
   const selectedMarket = filters?.market ?? '';
   const selectedDirection = filters?.direction ?? '';
   const selectedStatus = filters?.status ?? '';
@@ -92,7 +105,7 @@ export const TradeList: React.FC<TradeListProps> = ({
   };
 
   const formatDate = (dateStr: string) => {
-    return formatDisplayDateTime(dateStr);
+    return formatDisplayDateTime(dateStr, true, dateLocale);
   };
 
   return (
@@ -101,9 +114,9 @@ export const TradeList: React.FC<TradeListProps> = ({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">Журнал угод</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-white">{tr('Журнал угод', 'Trade Journal')}</h1>
             <p className="text-sm text-purple-200/50 mt-1">
-              Всі відкриті та закриті позиції з детальним аналізом виконання.
+              {tr('Всі відкриті та закриті позиції з детальним аналізом виконання.', 'All open and closed positions with detailed execution analysis.')}
             </p>
           </div>
 
@@ -115,7 +128,7 @@ export const TradeList: React.FC<TradeListProps> = ({
                 className="h-9 inline-flex items-center space-x-1.5 px-3.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-100/85 hover:text-white text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-[#c49bff]" />
-                <span>Експорт CSV</span>
+                <span>{tr('Експорт CSV', 'Export CSV')}</span>
               </button>
             )}
             <button
@@ -124,7 +137,7 @@ export const TradeList: React.FC<TradeListProps> = ({
               className="h-9 inline-flex items-center space-x-1.5 px-4 rounded-full bg-[#c49bff]/15 hover:bg-[#c49bff]/25 border border-[#c49bff]/35 text-[#e2ccff] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
             >
               <UploadCloud className="w-3.5 h-3.5 text-[#c49bff]" />
-              <span>Імпорт угод</span>
+              <span>{tr('Імпорт угод', 'Import Trades')}</span>
             </button>
           </div>
         </div>
@@ -136,10 +149,10 @@ export const TradeList: React.FC<TradeListProps> = ({
               onChange={(val) => onSelectMonth(val)}
               highlight
               options={[
-                { value: '', label: 'Всі місяці' },
+                { value: '', label: tr('Всі місяці', 'All months') },
                 ...availableMonths.map((m) => ({
                   value: m.month,
-                  label: `${m.label} (${m.trades_count})`,
+                  label: `${formatMonthLabel(m)} (${m.trades_count})`,
                 })),
               ]}
             />
@@ -149,7 +162,7 @@ export const TradeList: React.FC<TradeListProps> = ({
             value={selectedMarket}
             onChange={(val) => triggerFilter({ market: val })}
             options={[
-              { value: '', label: 'Всі ринки' },
+              { value: '', label: tr('Всі ринки', 'All markets') },
               { value: 'CRYPTO', label: 'Crypto' },
               { value: 'FOREX', label: 'Forex' },
               { value: 'STOCKS', label: 'Stocks' },
@@ -162,7 +175,7 @@ export const TradeList: React.FC<TradeListProps> = ({
             value={selectedDirection}
             onChange={(val) => triggerFilter({ direction: val })}
             options={[
-              { value: '', label: 'Всі сторони' },
+              { value: '', label: tr('Всі сторони', 'All sides') },
               { value: 'LONG', label: 'Long' },
               { value: 'SHORT', label: 'Short' },
             ]}
@@ -172,10 +185,10 @@ export const TradeList: React.FC<TradeListProps> = ({
             value={selectedStatus}
             onChange={(val) => triggerFilter({ status: val })}
             options={[
-              { value: '', label: 'Всі статуси' },
-              { value: 'CLOSED', label: 'Закриті' },
-              { value: 'OPEN', label: 'Відкриті' },
-              { value: 'CANCELLED', label: 'Скасовані' },
+              { value: '', label: tr('Всі статуси', 'All statuses') },
+              { value: 'CLOSED', label: tr('Закриті', 'Closed') },
+              { value: 'OPEN', label: tr('Відкриті', 'Open') },
+              { value: 'CANCELLED', label: tr('Скасовані', 'Cancelled') },
             ]}
           />
 
@@ -183,10 +196,10 @@ export const TradeList: React.FC<TradeListProps> = ({
             value={sortBy}
             onChange={(val) => triggerFilter({ sort_by: val })}
             options={[
-              { value: 'date_desc', label: 'Спочатку новіші' },
-              { value: 'date_asc', label: 'Спочатку старіші' },
-              { value: 'pnl_desc', label: 'За прибутком' },
-              { value: 'pnl_asc', label: 'За збитком' },
+              { value: 'date_desc', label: tr('Спочатку новіші', 'Newest first') },
+              { value: 'date_asc', label: tr('Спочатку старіші', 'Oldest first') },
+              { value: 'pnl_desc', label: tr('За прибутком', 'Highest PnL') },
+              { value: 'pnl_asc', label: tr('За збитком', 'Lowest PnL') },
             ]}
           />
         </div>
@@ -197,22 +210,22 @@ export const TradeList: React.FC<TradeListProps> = ({
         {loading ? (
           <div className="p-16 text-center text-purple-200/60">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#c49bff] mb-3" />
-            <p className="text-xs font-medium">Завантаження угод...</p>
+            <p className="text-xs font-medium">{tr('Завантаження угод...', 'Loading trades...')}</p>
           </div>
         ) : trades.length === 0 ? (
           <div className="p-16 text-center">
             <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mx-auto mb-3 text-[#c49bff]">
               <Filter className="w-5 h-5" />
             </div>
-            <h3 className="text-sm font-semibold text-white">Угод не знайдено</h3>
+            <h3 className="text-sm font-semibold text-white">{tr('Угод не знайдено', 'No trades found')}</h3>
             <p className="text-xs text-purple-200/50 mt-1 max-w-sm mx-auto">
-              Створіть нову угоду або змініть параметри пошуку чи фільтрації.
+              {tr('Створіть нову угоду або змініть параметри пошуку чи фільтрації.', 'Create a new trade or adjust your search or filter criteria.')}
             </p>
             <button
               onClick={onNewTrade}
               className="accent-pill mt-4 inline-flex items-center space-x-2 px-4 py-2 rounded-full text-xs font-semibold"
             >
-              <span>Додати угоду</span>
+              <span>{tr('Додати угоду', 'Add Trade')}</span>
             </button>
           </div>
         ) : (
@@ -220,16 +233,16 @@ export const TradeList: React.FC<TradeListProps> = ({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-white/[0.06] bg-white/[0.02] text-purple-200/50 font-medium whitespace-nowrap">
-                  <th className="py-4 pl-5 pr-3">Інструмент</th>
-                  <th className="py-4 px-3">Сторона</th>
-                  <th className="py-4 px-3">Статус</th>
-                  <th className="py-4 px-3">Вхід / Вихід</th>
-                  <th className="py-4 px-3">Об'єм</th>
+                  <th className="py-4 pl-5 pr-3">{tr('Інструмент', 'Symbol')}</th>
+                  <th className="py-4 px-3">{tr('Сторона', 'Side')}</th>
+                  <th className="py-4 px-3">{tr('Статус', 'Status')}</th>
+                  <th className="py-4 px-3">{tr('Вхід / Вихід', 'Entry / Exit')}</th>
+                  <th className="py-4 px-3">{tr("Об'єм", 'Size')}</th>
                   <th className="py-4 px-3">SL / TP</th>
                   <th className="py-4 px-3 text-right">PnL / ROI</th>
                   <th className="py-4 px-3 text-center">R:R</th>
-                  <th className="py-4 px-3">Теги</th>
-                  <th className="py-4 pl-3 pr-5 text-center">Дії</th>
+                  <th className="py-4 px-3">{tr('Теги', 'Tags')}</th>
+                  <th className="py-4 pl-3 pr-5 text-center">{tr('Дії', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.05]">
@@ -303,7 +316,7 @@ export const TradeList: React.FC<TradeListProps> = ({
                               : 'bg-white/[0.05] text-purple-200/65'
                           }`}
                         >
-                          {trade.status === 'OPEN' ? 'Відкрита' : trade.status === 'CLOSED' ? 'Закрита' : 'Скасована'}
+                          {trade.status === 'OPEN' ? tr('Відкрита', 'Open') : trade.status === 'CLOSED' ? tr('Закрита', 'Closed') : tr('Скасована', 'Cancelled')}
                         </span>
                       </td>
 
@@ -325,7 +338,7 @@ export const TradeList: React.FC<TradeListProps> = ({
 
                       <td className="py-3.5 px-3 text-right whitespace-nowrap">
                         {isOpen ? (
-                          <span className="text-amber-300 font-mono text-[11px]">в процесі</span>
+                          <span className="text-amber-300 font-mono text-[11px]">{tr('в процесі', 'in progress')}</span>
                         ) : (
                           <div>
                             <div
@@ -402,7 +415,7 @@ export const TradeList: React.FC<TradeListProps> = ({
                             <button
                               type="button"
                               onClick={() => onEditTrade(trade, true)}
-                              title="Закрити угоду"
+                              title={tr('Закрити угоду', 'Close trade')}
                               className="p-1.5 text-amber-300 hover:text-emerald-400 hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -410,25 +423,32 @@ export const TradeList: React.FC<TradeListProps> = ({
                           )}
                           <button
                             onClick={() => onSelectTrade(trade)}
-                            title="Деталі"
+                            title={tr('Деталі', 'Details')}
                             className="p-1.5 text-purple-200/50 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => onEditTrade(trade)}
-                            title="Редагувати"
+                            title={tr('Редагувати', 'Edit')}
                             className="p-1.5 text-purple-200/50 hover:text-[#c49bff] hover:bg-white/[0.06] rounded-lg transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => {
-                              if (window.confirm(`Ви дійсно бажаєте видалити угоду ${trade.symbol}?`)) {
+                              if (
+                                window.confirm(
+                                  tr(
+                                    `Ви дійсно бажаєте видалити угоду ${trade.symbol}?`,
+                                    `Are you sure you want to delete trade ${trade.symbol}?`
+                                  )
+                                )
+                              ) {
                                 onDeleteTrade(trade.id);
                               }
                             }}
-                            title="Видалити"
+                            title={tr('Видалити', 'Delete')}
                             className="p-1.5 text-purple-200/50 hover:text-rose-400 hover:bg-white/[0.06] rounded-lg transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -452,7 +472,7 @@ export const TradeList: React.FC<TradeListProps> = ({
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         loading={loading}
-        ariaLabel="Пагінація журналу угод"
+        ariaLabel={tr('Пагінація журналу угод', 'Trade journal pagination')}
         onAfterPageSelect={() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
     </div>

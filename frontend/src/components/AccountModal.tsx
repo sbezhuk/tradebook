@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { TradingAccount, AccountFormData } from '../types';
 import { GlassSelect } from './GlassSelect';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Briefcase,
   Plus,
@@ -29,14 +30,6 @@ const PLATFORM_OPTIONS = [
   { value: 'OKX', label: 'OKX' },
 ];
 
-const TYPE_OPTIONS = [
-  { value: 'PERSONAL', label: 'Основний' },
-  { value: 'FUTURES', label: 'Фʼючерси' },
-  { value: 'SPOT', label: 'Спот' },
-  { value: 'PROP', label: 'Prop-рахунок' },
-  { value: 'DEMO', label: 'Демо / Тест' },
-];
-
 const COLOR_PRESETS = [
   '#c49bff',
   '#60a5fa',
@@ -55,14 +48,6 @@ const PLATFORM_LABELS: Record<string, string> = {
   CUSTOM: 'Hyperliquid',
 };
 
-const TYPE_LABELS: Record<string, string> = {
-  PERSONAL: 'Основний',
-  FUTURES: 'Фʼючерси',
-  SPOT: 'Спот',
-  PROP: 'Prop',
-  DEMO: 'Демо',
-};
-
 const formatMoney = (val: number) => {
   const abs = Math.abs(val);
   return abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -78,6 +63,24 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onDeleteAccount,
   onClearAccountTrades,
 }) => {
+  const { tr } = useLanguage();
+
+  const TYPE_OPTIONS = [
+    { value: 'PERSONAL', label: tr('Основний', 'Main') },
+    { value: 'FUTURES', label: tr('Фʼючерси', 'Futures') },
+    { value: 'SPOT', label: tr('Спот', 'Spot') },
+    { value: 'PROP', label: tr('Prop-рахунок', 'Prop Account') },
+    { value: 'DEMO', label: tr('Демо / Тест', 'Demo / Test') },
+  ];
+
+  const TYPE_LABELS: Record<string, string> = {
+    PERSONAL: tr('Основний', 'Main'),
+    FUTURES: tr('Фʼючерси', 'Futures'),
+    SPOT: tr('Спот', 'Spot'),
+    PROP: 'Prop',
+    DEMO: tr('Демо', 'Demo'),
+  };
+
   const [editingAccount, setEditingAccount] = useState<TradingAccount | null>(null);
   const [name, setName] = useState('');
   const [platform, setPlatform] = useState('HYPERLIQUID');
@@ -119,7 +122,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) {
-      setError('Вкажіть назву акаунту');
+      setError(tr('Вкажіть назву акаунту', 'Enter account name'));
       return;
     }
 
@@ -141,7 +144,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       }
       resetForm();
     } catch (err: any) {
-      setError(err.message || 'Не вдалося зберегти акаунт');
+      setError(err.message || tr('Не вдалося зберегти акаунт', 'Failed to save account'));
     } finally {
       setSaving(false);
     }
@@ -157,7 +160,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       }
       setConfirmDeleteId(null);
     } catch (err: any) {
-      setError(err.message || 'Не вдалося видалити акаунт');
+      setError(err.message || tr('Не вдалося видалити акаунт', 'Failed to delete account'));
     } finally {
       setDeletingId(null);
     }
@@ -170,7 +173,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       await onClearAccountTrades(id);
       setConfirmClearId(null);
     } catch (err: any) {
-      setError(err.message || 'Не вдалося очистити угоди акаунту');
+      setError(err.message || tr('Не вдалося очистити угоди акаунту', 'Failed to clear account trades'));
     } finally {
       setClearingId(null);
     }
@@ -193,10 +196,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white tracking-tight truncate">
-                Торгові акаунти та портфелі
+                {tr('Торгові акаунти та портфелі', 'Trading Accounts & Portfolios')}
               </h2>
               <p className="text-xs text-purple-200/55 truncate">
-                Окремий облік угод, депозитів та статистики для кожної біржі чи стратегії
+                {tr(
+                  'Окремий облік угод, депозитів та статистики для кожної біржі чи стратегії',
+                  'Separate tracking of trades, deposits, and stats for each exchange or strategy'
+                )}
               </p>
             </div>
           </div>
@@ -204,7 +210,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={tr('Закрити', 'Close')}
             className="p-2 text-purple-200/50 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -227,7 +233,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-semibold text-white">
-                    {editingAccount ? `Редагувати «${editingAccount.name}»` : 'Новий акаунт'}
+                    {editingAccount
+                      ? tr(`Редагувати «${editingAccount.name}»`, `Edit "${editingAccount.name}"`)
+                      : tr('Новий акаунт', 'New Account')}
                   </div>
                   {editingAccount && (
                     <button
@@ -235,14 +243,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       onClick={resetForm}
                       className="text-[11px] text-purple-200/60 hover:text-white cursor-pointer"
                     >
-                      Скасувати
+                      {tr('Скасувати', 'Cancel')}
                     </button>
                   )}
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-medium text-purple-200/65 mb-1.5">
-                    Назва акаунту *
+                    {tr('Назва акаунту *', 'Account Name *')}
                   </label>
                   <input
                     type="text"
@@ -250,7 +258,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Напр., OKX Futures або Hyperliquid Main"
+                    placeholder={tr('Напр., OKX Futures або Hyperliquid Main', 'e.g., OKX Futures or Hyperliquid Main')}
                     className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-purple-200/35"
                   />
                 </div>
@@ -258,7 +266,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-purple-200/65 mb-1.5">
-                      Біржа
+                      {tr('Біржа', 'Exchange')}
                     </label>
                     <GlassSelect
                       variant="field"
@@ -269,7 +277,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-purple-200/65 mb-1.5">
-                      Тип
+                      {tr('Тип', 'Type')}
                     </label>
                     <GlassSelect
                       variant="field"
@@ -282,7 +290,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-medium text-purple-200/65 mb-2">
-                    Колір індикатора
+                    {tr('Колір індикатора', 'Indicator Color')}
                   </label>
                   <div className="flex items-center gap-2">
                     {COLOR_PRESETS.map((c) => {
@@ -292,7 +300,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                           key={c}
                           type="button"
                           onClick={() => setColor(c)}
-                          aria-label={`Колір ${c}`}
+                          aria-label={`${tr('Колір', 'Color')} ${c}`}
                           className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform cursor-pointer ${
                             active ? 'scale-110 ring-2 ring-white/80' : 'opacity-75 hover:opacity-100'
                           }`}
@@ -313,7 +321,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     className="w-4 h-4 rounded accent-[#c49bff] cursor-pointer"
                   />
                   <span className="text-xs text-purple-100/80">
-                    Зробити акаунтом за замовчуванням
+                    {tr('Зробити акаунтом за замовчуванням', 'Set as default account')}
                   </span>
                 </label>
               </div>
@@ -326,10 +334,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 {editingAccount ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 <span>
                   {saving
-                    ? 'Збереження...'
+                    ? tr('Збереження...', 'Saving...')
                     : editingAccount
-                    ? 'Зберегти зміни'
-                    : 'Створити акаунт'}
+                    ? tr('Зберегти зміни', 'Save Changes')
+                    : tr('Створити акаунт', 'Create Account')}
                 </span>
               </button>
             </form>
@@ -338,7 +346,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             <div className="lg:col-span-7 glass-card-subtle rounded-2xl flex flex-col overflow-hidden min-h-[300px] lg:h-[400px]">
               <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.06] bg-white/[0.015]">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-semibold text-white">Ваші акаунти</h3>
+                  <h3 className="text-xs font-semibold text-white">{tr('Ваші акаунти', 'Your Accounts')}</h3>
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-purple-200/70">
                     {accounts.length}
                   </span>
@@ -356,7 +364,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       : 'bg-white/[0.05] hover:bg-white/[0.1] text-purple-200/80'
                   }`}
                 >
-                  Усі акаунти разом
+                  {tr('Усі акаунти разом', 'All Accounts Combined')}
                 </button>
               </div>
 
@@ -388,19 +396,19 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               {acc.is_default && (
                                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#c49bff]/15 text-[#c49bff]">
                                   <Star className="w-2.5 h-2.5 fill-current" />
-                                  Основний
+                                  {tr('Основний', 'Default')}
                                 </span>
                               )}
                               {isActive && (
                                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
-                                  Обрано
+                                  {tr('Обрано', 'Active')}
                                 </span>
                               )}
                             </div>
                             <div className="text-[11px] text-purple-200/50 mt-0.5">
                               {PLATFORM_LABELS[acc.platform] ?? acc.platform} •{' '}
                               {TYPE_LABELS[acc.account_type] ?? acc.account_type} •{' '}
-                              {acc.trades_count} угод
+                              {acc.trades_count} {tr('угод', 'trades')}
                             </div>
                           </div>
                         </div>
@@ -412,17 +420,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               onSelectAccount(acc.id);
                               onClose();
                             }}
-                            title="Перемкнутися на цей акаунт"
+                            title={tr('Перемкнутися на цей акаунт', 'Switch to this account')}
                             className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-[#c49bff]/20 text-[11px] font-semibold text-purple-100 hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
                           >
-                            <span>Відкрити</span>
+                            <span>{tr('Відкрити', 'Open')}</span>
                             <ArrowRight className="w-3 h-3" />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => startEdit(acc)}
-                            title="Редагувати акаунт"
+                            title={tr('Редагувати акаунт', 'Edit account')}
                             className="p-1.5 rounded-lg text-purple-200/50 hover:text-[#c49bff] hover:bg-white/[0.06] transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -435,7 +443,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                 setConfirmDeleteId(null);
                                 setConfirmClearId((prev) => (prev === acc.id ? null : acc.id));
                               }}
-                              title={`Очистити угоди «${acc.name}» (${acc.trades_count})`}
+                              title={tr(
+                                `Очистити угоди «${acc.name}» (${acc.trades_count})`,
+                                `Clear trades for "${acc.name}" (${acc.trades_count})`
+                              )}
                               className="p-1.5 rounded-lg text-purple-200/45 hover:text-amber-300 hover:bg-amber-500/10 transition-colors cursor-pointer"
                             >
                               <Eraser className="w-3.5 h-3.5" />
@@ -449,7 +460,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                 setConfirmClearId(null);
                                 setConfirmDeleteId((prev) => (prev === acc.id ? null : acc.id));
                               }}
-                              title="Видалити акаунт"
+                              title={tr('Видалити акаунт', 'Delete account')}
                               className="p-1.5 rounded-lg text-purple-200/45 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -461,7 +472,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       {/* Per-account compact metrics */}
                       <div className="grid grid-cols-3 gap-2 text-[11px] font-mono bg-white/[0.025] rounded-xl px-3 py-2 border border-white/[0.04]">
                         <div>
-                          <span className="text-purple-200/45 font-sans block text-[10px]">Депозит</span>
+                          <span className="text-purple-200/45 font-sans block text-[10px]">{tr('Депозит', 'Deposit')}</span>
                           <span className="text-white font-semibold tabular-nums">
                             ${formatMoney(acc.total_deposits)}
                           </span>
@@ -477,7 +488,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="text-purple-200/45 font-sans block text-[10px]">Баланс</span>
+                          <span className="text-purple-200/45 font-sans block text-[10px]">{tr('Баланс', 'Balance')}</span>
                           <span className="text-white font-bold tabular-nums">
                             {acc.current_balance < 0 ? '-' : ''}${formatMoney(acc.current_balance)}
                           </span>
@@ -488,7 +499,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       {confirmClearId === acc.id && (
                         <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/35 flex flex-col gap-2.5 shadow-sm">
                           <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 leading-relaxed">
-                            Видалити всі угоди ({acc.trades_count}) акаунту «{acc.name}»? Цю дію не можна скасувати.
+                            {tr(
+                              `Видалити всі угоди (${acc.trades_count}) акаунту «${acc.name}»? Цю дію не можна скасувати.`,
+                              `Delete all trades (${acc.trades_count}) for account "${acc.name}"? This action cannot be undone.`
+                            )}
                           </div>
                           <div className="flex flex-wrap items-center justify-end gap-1.5">
                             <button
@@ -497,7 +511,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               onClick={() => handleClearTrades(acc.id)}
                               className="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50 transition-colors shadow-sm"
                             >
-                              {clearingId === acc.id ? 'Очищення...' : 'Підтвердити'}
+                              {clearingId === acc.id ? tr('Очищення...', 'Clearing...') : tr('Підтвердити', 'Confirm')}
                             </button>
                             <button
                               type="button"
@@ -505,7 +519,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               onClick={() => setConfirmClearId(null)}
                               className="px-2.5 py-1 rounded-lg bg-black/[0.06] hover:bg-black/[0.1] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-purple-950 dark:text-purple-100 text-[11px] font-medium cursor-pointer transition-colors"
                             >
-                              Скасувати
+                              {tr('Скасувати', 'Cancel')}
                             </button>
                           </div>
                         </div>
@@ -516,8 +530,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                         <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 flex flex-col gap-2.5 shadow-sm">
                           <div className="text-[11px] font-semibold text-rose-900 dark:text-rose-200 leading-relaxed">
                             {hasData
-                              ? 'Що зробити з угодами та депозитами цього акаунту?'
-                              : 'Видалити цей порожній акаунт?'}
+                              ? tr('Що зробити з угодами та депозитами цього акаунту?', 'What should happen to the trades and deposits in this account?')
+                              : tr('Видалити цей порожній акаунт?', 'Delete this empty account?')}
                           </div>
                           <div className="flex flex-wrap items-center justify-end gap-1.5">
                             {hasData ? (
@@ -528,7 +542,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                   onClick={() => handleDelete(acc.id, false)}
                                   className="px-2.5 py-1 rounded-lg bg-white/[0.1] hover:bg-white/[0.18] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                                 >
-                                  Перенести в основний
+                                  {tr('Перенести в основний', 'Move to Default')}
                                 </button>
                                 <button
                                   type="button"
@@ -536,7 +550,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                   onClick={() => handleDelete(acc.id, true)}
                                   className="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                                 >
-                                  Видалити з даними
+                                  {tr('Видалити з даними', 'Delete with Data')}
                                 </button>
                               </>
                             ) : (
@@ -546,7 +560,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                 onClick={() => handleDelete(acc.id, false)}
                                 className="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                               >
-                                Підтвердити
+                                {tr('Підтвердити', 'Confirm')}
                               </button>
                             )}
                             <button
@@ -554,7 +568,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               onClick={() => setConfirmDeleteId(null)}
                               className="px-2.5 py-1 rounded-lg bg-black/[0.06] hover:bg-black/[0.1] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-purple-950 dark:text-purple-100 text-[11px] font-medium cursor-pointer transition-colors"
                             >
-                              Скасувати
+                              {tr('Скасувати', 'Cancel')}
                             </button>
                           </div>
                         </div>

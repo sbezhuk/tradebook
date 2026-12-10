@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Trade, TradingAccount } from '../types';
 import { parseUtcDate } from '../utils/date';
+import { useLanguage } from '../context/LanguageContext';
 import { 
   X, 
   ArrowUpRight, 
@@ -34,6 +35,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const { tr, dateLocale } = useLanguage();
   if (!isOpen || !trade) return null;
   const account = trade.account_id ? accounts.find((a) => a.id === trade.account_id) : undefined;
 
@@ -44,7 +46,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
 
   const formatDate = (dateStr: string) => {
     const d = parseUtcDate(dateStr) ?? new Date(dateStr);
-    return d.toLocaleString('uk-UA', {
+    return d.toLocaleString(dateLocale, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -54,18 +56,18 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
   };
 
   const getDuration = () => {
-    if (!trade.exit_date) return 'В процесі';
+    if (!trade.exit_date) return tr('В процесі', 'In progress');
     const start = (parseUtcDate(trade.entry_date) ?? new Date(trade.entry_date)).getTime();
     const end = (parseUtcDate(trade.exit_date) ?? new Date(trade.exit_date)).getTime();
     const diffMs = end - start;
-    if (diffMs <= 0) return '0 хв';
+    if (diffMs <= 0) return tr('0 хв', '0m');
     const hours = Math.floor(diffMs / (1000 * 60 * 60));
     const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
     if (hours > 24) {
       const days = Math.floor(hours / 24);
-      return `${days} дн. ${hours % 24} год.`;
+      return `${days}${tr(' дн.', 'd')} ${hours % 24}${tr(' год.', 'h')}`;
     }
-    return `${hours} год. ${mins} хв.`;
+    return `${hours}${tr(' год.', 'h')} ${mins}${tr(' хв.', 'm')}`;
   };
 
   const formatSignedCurrency = (value: number) => {
@@ -106,7 +108,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
               </div>
               <p className="text-[11px] sm:text-xs text-purple-200/50 mt-0.5 font-medium flex items-center gap-1.5 flex-wrap">
                 <span>
-                  {trade.direction} позиція • {getDuration()}
+                  {trade.direction} {tr('позиція', 'position')} • {getDuration()}
                 </span>
                 {accounts.length > 1 && account && (
                   <>
@@ -130,29 +132,29 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
                 type="button"
                 onClick={() => onEdit(trade, true)}
                 className="accent-pill inline-flex items-center space-x-1 sm:space-x-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs font-semibold cursor-pointer mr-0.5 sm:mr-1 shrink-0"
-                title="Вказати ціну виходу та закрити угоду"
+                title={tr('Вказати ціну виходу та закрити угоду', 'Set exit price and close trade')}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Закрити угоду</span>
-                <span className="sm:hidden">Закрити</span>
+                <span className="hidden sm:inline">{tr('Закрити угоду', 'Close Trade')}</span>
+                <span className="sm:hidden">{tr('Закрити', 'Close')}</span>
               </button>
             )}
             <button
               onClick={() => onEdit(trade)}
               className="p-1.5 sm:p-2 text-purple-200/55 hover:text-[#c49bff] hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer"
-              title="Редагувати"
+              title={tr('Редагувати', 'Edit')}
             >
               <Edit3 className="w-4 h-4" />
             </button>
             <button
               onClick={() => {
-                if (window.confirm(`Видалити угоду ${trade.symbol}?`)) {
+                if (window.confirm(tr(`Видалити угоду ${trade.symbol}?`, `Delete trade ${trade.symbol}?`))) {
                   onDelete(trade.id);
                   onClose();
                 }
               }}
               className="p-1.5 sm:p-2 text-purple-200/55 hover:text-rose-400 hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer"
-              title="Видалити"
+              title={tr('Видалити', 'Delete')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -169,7 +171,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
           {/* Main Financial Result Banner */}
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-xs text-purple-200/55 font-medium mb-0.5">Результат угоди (Net PnL)</div>
+              <div className="text-xs text-purple-200/55 font-medium mb-0.5">{tr('Результат угоди (Net PnL)', 'Trade Result (Net PnL)')}</div>
               <div
                 className={`text-3xl font-bold font-mono tracking-tight ${
                   isOpenTrade
@@ -181,7 +183,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
                     : 'text-purple-200'
                 }`}
               >
-                {isOpenTrade ? 'Відкрита' : formatSignedCurrency(trade.pnl)}
+                {isOpenTrade ? tr('Відкрита', 'Open') : formatSignedCurrency(trade.pnl)}
               </div>
             </div>
 
@@ -208,13 +210,13 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
                 )}
 
                 <div>
-                  <div className="text-xs text-purple-200/55 font-sans font-medium">Комісія</div>
+                  <div className="text-xs text-purple-200/55 font-sans font-medium">{tr('Комісія', 'Fee')}</div>
                   <div className="text-base text-purple-100/85 font-semibold">${trade.fees.toFixed(2)}</div>
                 </div>
 
                 {trade.funding !== undefined && trade.funding !== null && Math.abs(trade.funding) > 1e-4 && (
                   <div>
-                    <div className="text-xs text-purple-200/55 font-sans font-medium">Фандінг</div>
+                    <div className="text-xs text-purple-200/55 font-sans font-medium">{tr('Фандінг', 'Funding')}</div>
                     <div
                       className={`text-base font-semibold ${
                         trade.funding >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -231,19 +233,19 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
           {/* Pricing & Execution Details */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3.5 bg-white/[0.025] border border-white/[0.06] rounded-2xl">
-              <span className="text-[11px] text-purple-200/50 font-medium block mb-0.5">Ціна входу</span>
+              <span className="text-[11px] text-purple-200/50 font-medium block mb-0.5">{tr('Ціна входу', 'Entry Price')}</span>
               <span className="text-sm font-bold text-white font-mono">{trade.entry_price}</span>
             </div>
 
             <div className="p-3.5 bg-white/[0.025] border border-white/[0.06] rounded-2xl">
-              <span className="text-[11px] text-purple-200/50 font-medium block mb-0.5">Ціна виходу</span>
+              <span className="text-[11px] text-purple-200/50 font-medium block mb-0.5">{tr('Ціна виходу', 'Exit Price')}</span>
               <span className="text-sm font-bold text-white font-mono">
                 {trade.exit_price ? trade.exit_price : '—'}
               </span>
             </div>
 
             <div className="p-3.5 bg-white/[0.025] border border-white/[0.06] rounded-2xl">
-              <span className="text-[11px] text-purple-200/50 font-medium block mb-0.5">Об'єм позиції</span>
+              <span className="text-[11px] text-purple-200/50 font-medium block mb-0.5">{tr("Об'єм позиції", 'Position Size')}</span>
               <span className="text-sm font-bold text-purple-100/90 font-mono">{trade.quantity}</span>
             </div>
 
@@ -261,12 +263,12 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
           <div className="p-3.5 bg-white/[0.025] border border-white/[0.06] rounded-2xl flex flex-col sm:flex-row justify-between text-xs text-purple-200/65 gap-2 font-medium">
             <div className="flex items-center space-x-2">
               <Calendar className="w-4 h-4 text-[#c49bff]/75" />
-              <span>Відкрито: <strong className="text-white font-mono font-semibold">{formatDate(trade.entry_date)}</strong></span>
+              <span>{tr('Відкрито:', 'Opened:')} <strong className="text-white font-mono font-semibold">{formatDate(trade.entry_date)}</strong></span>
             </div>
             {trade.exit_date && (
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4 text-[#c49bff]/75" />
-                <span>Закрито: <strong className="text-white font-mono font-semibold">{formatDate(trade.exit_date)}</strong></span>
+                <span>{tr('Закрито:', 'Closed:')} <strong className="text-white font-mono font-semibold">{formatDate(trade.exit_date)}</strong></span>
               </div>
             )}
           </div>
@@ -276,7 +278,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
             <div>
               <h4 className="text-[11px] font-semibold text-purple-200/55 uppercase tracking-wider mb-2 flex items-center space-x-1.5">
                 <TagIcon className="w-3.5 h-3.5 text-[#c49bff]/75" />
-                <span>Теги та сетапи</span>
+                <span>{tr('Теги та сетапи', 'Tags & Setups')}</span>
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {trade.tags.split(',').map((t, i) => (
@@ -295,8 +297,8 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
           <div className="p-4 bg-white/[0.025] border border-white/[0.06] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold text-white">Психологія та дисципліна</span>
-                <span className="text-[11px] text-purple-200/50 block">Оцінка виконання торгового плану</span>
+                <span className="text-xs font-semibold text-white">{tr('Психологія та дисципліна', 'Psychology & Discipline')}</span>
+                <span className="text-[11px] text-purple-200/50 block">{tr('Оцінка виконання торгового плану', 'Trading plan execution rating')}</span>
               </div>
               <div className="flex items-center space-x-1">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -316,12 +318,12 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
               {trade.followed_rules ? (
                 <div className="flex items-center space-x-1.5 text-[#c49bff] font-semibold">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Правил торгової стратегії та ризик-менеджменту повністю дотримано.</span>
+                  <span>{tr('Правил торгової стратегії та ризик-менеджменту повністю дотримано.', 'Trading strategy and risk management rules were fully followed.')}</span>
                 </div>
               ) : (
                 <div className="flex items-center space-x-1.5 text-rose-400 font-semibold">
                   <ShieldAlert className="w-4 h-4 shrink-0" />
-                  <span>Увага: правила торгової стратегії або ризику було порушено!</span>
+                  <span>{tr('Увага: правила торгової стратегії або ризику було порушено!', 'Warning: trading strategy or risk rules were violated!')}</span>
                 </div>
               )}
             </div>
@@ -332,7 +334,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
             <div className="space-y-3">
               {trade.setup_notes && (
                 <div className="p-4 bg-white/[0.025] border border-white/[0.06] rounded-2xl">
-                  <h4 className="text-xs font-semibold text-[#c49bff]/90 mb-1.5">Сетап та причини входу:</h4>
+                  <h4 className="text-xs font-semibold text-[#c49bff]/90 mb-1.5">{tr('Сетап та причини входу:', 'Setup & Entry Reasons:')}</h4>
                   <p className="text-xs text-purple-100/80 whitespace-pre-wrap leading-relaxed">
                     {trade.setup_notes}
                   </p>
@@ -341,7 +343,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
 
               {trade.post_trade_notes && (
                 <div className="p-4 bg-white/[0.025] border border-white/[0.06] rounded-2xl">
-                  <h4 className="text-xs font-semibold text-[#c49bff]/90 mb-1.5">Ретроспектива та висновки:</h4>
+                  <h4 className="text-xs font-semibold text-[#c49bff]/90 mb-1.5">{tr('Ретроспектива та висновки:', 'Review & Takeaways:')}</h4>
                   <p className="text-xs text-purple-100/80 whitespace-pre-wrap leading-relaxed">
                     {trade.post_trade_notes}
                   </p>
@@ -354,21 +356,21 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
           {trade.chart_url && (
             <div>
               <h4 className="text-[11px] font-semibold text-purple-200/55 uppercase tracking-wider mb-2.5 flex items-center justify-between">
-                <span>Графік / Скріншот угоди</span>
+                <span>{tr('Графік / Скріншот угоди', 'Chart / Trade Screenshot')}</span>
                 <a
                   href={trade.chart_url}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs text-[#c49bff] hover:underline flex items-center space-x-1 normal-case tracking-normal"
                 >
-                  <span>Відкрити в повному розмірі</span>
+                  <span>{tr('Відкрити в повному розмірі', 'Open full size')}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </h4>
               <div className="rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.02] max-h-96 flex items-center justify-center">
                 <img
                   src={trade.chart_url}
-                  alt={`Графік ${trade.symbol}`}
+                  alt={`${tr('Графік', 'Chart')} ${trade.symbol}`}
                   className="max-h-96 w-full object-contain"
                 />
               </div>

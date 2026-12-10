@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import type { AnalyticsData, Trade, TradingAccount } from '../types';
 import { OverallCapitalStrip } from './OverallCapitalStrip';
 import { parseUtcDate, formatDisplayDateTime } from '../utils/date';
+import { useLanguage } from '../context/LanguageContext';
 import {
   ChevronLeft,
   ChevronRight,
@@ -41,48 +42,6 @@ interface PnlCalendarViewProps {
   accounts?: TradingAccount[];
   activeAccountId?: number | null;
 }
-
-const MONTHS_NOMINATIVE = [
-  'Січень',
-  'Лютий',
-  'Березень',
-  'Квітень',
-  'Травень',
-  'Червень',
-  'Липень',
-  'Серпень',
-  'Вересень',
-  'Жовтень',
-  'Листопад',
-  'Грудень',
-];
-
-const MONTHS_GENITIVE = [
-  'січня',
-  'лютого',
-  'березня',
-  'квітня',
-  'травня',
-  'червня',
-  'липня',
-  'серпня',
-  'вересня',
-  'жовтня',
-  'листопада',
-  'грудня',
-];
-
-const WEEKDAY_NAMES_7 = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
-
-const WEEKDAY_FULL_NAMES = [
-  'Понеділок',
-  'Вівторок',
-  'Середа',
-  'Четвер',
-  "П'ятниця",
-  'Субота',
-  'Неділя',
-];
 
 const formatMoney = (val: number): string => {
   const abs = Math.abs(val);
@@ -137,6 +96,70 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
   accounts = [],
   activeAccountId = null,
 }) => {
+  const { tr, dateLocale } = useLanguage();
+
+  const MONTHS_NOMINATIVE = useMemo(
+    () => [
+      tr('Січень', 'January'),
+      tr('Лютий', 'February'),
+      tr('Березень', 'March'),
+      tr('Квітень', 'April'),
+      tr('Травень', 'May'),
+      tr('Червень', 'June'),
+      tr('Липень', 'July'),
+      tr('Серпень', 'August'),
+      tr('Вересень', 'September'),
+      tr('Жовтень', 'October'),
+      tr('Листопад', 'November'),
+      tr('Грудень', 'December'),
+    ],
+    [tr]
+  );
+
+  const MONTHS_GENITIVE = useMemo(
+    () => [
+      tr('січня', 'January'),
+      tr('лютого', 'February'),
+      tr('березня', 'March'),
+      tr('квітня', 'April'),
+      tr('травня', 'May'),
+      tr('червня', 'June'),
+      tr('липня', 'July'),
+      tr('серпня', 'August'),
+      tr('вересня', 'September'),
+      tr('жовтня', 'October'),
+      tr('листопада', 'November'),
+      tr('грудня', 'December'),
+    ],
+    [tr]
+  );
+
+  const WEEKDAY_NAMES_7 = useMemo(
+    () => [
+      tr('Пн', 'Mon'),
+      tr('Вт', 'Tue'),
+      tr('Ср', 'Wed'),
+      tr('Чт', 'Thu'),
+      tr('Пт', 'Fri'),
+      tr('Сб', 'Sat'),
+      tr('Нд', 'Sun'),
+    ],
+    [tr]
+  );
+
+  const WEEKDAY_FULL_NAMES = useMemo(
+    () => [
+      tr('Понеділок', 'Monday'),
+      tr('Вівторок', 'Tuesday'),
+      tr('Середа', 'Wednesday'),
+      tr('Четвер', 'Thursday'),
+      tr("П'ятниця", 'Friday'),
+      tr('Субота', 'Saturday'),
+      tr('Неділя', 'Sunday'),
+    ],
+    [tr]
+  );
+
   // Determine current viewed year & month (1-12)
   const initialYearMonth = useMemo(() => {
     if (selectedMonth && /^\d{4}-\d{2}$/.test(selectedMonth)) {
@@ -559,7 +582,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
     } catch {
       return selectedDayDate;
     }
-  }, [selectedDayDate]);
+  }, [selectedDayDate, WEEKDAY_FULL_NAMES, MONTHS_GENITIVE]);
 
   // Cumulative PnL chart data for the current month
   const monthlyCumulativeCurve = useMemo(() => {
@@ -583,7 +606,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
       });
     }
     return list;
-  }, [currentYear, currentMonth, dailyStatsMap]);
+  }, [currentYear, currentMonth, dailyStatsMap, MONTHS_GENITIVE]);
 
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
 
@@ -595,7 +618,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
               <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-white whitespace-nowrap">
-                Календар PnL
+                {tr('Календар PnL', 'PnL Calendar')}
               </h1>
               {activeAccount && (
                 <span
@@ -611,7 +634,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
               )}
             </div>
             <p className="text-xs sm:text-sm text-purple-200/50 mt-0.5 sm:mt-1 max-w-2xl">
-              Щоденний огляд результатів торгівлі, динаміка прибутків та статистика за тижнями.
+              {tr('Щоденний огляд результатів торгівлі, динаміка прибутків та статистика за тижнями.', 'Daily trading results overview, profit dynamics, and weekly statistics.')}
             </p>
           </div>
 
@@ -633,7 +656,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <button
               type="button"
               onClick={handlePrevMonth}
-              title="Попередній місяць"
+              title={tr('Попередній місяць', 'Previous month')}
               className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-200/80 hover:text-white transition-all cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -646,7 +669,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <button
               type="button"
               onClick={handleNextMonth}
-              title="Наступний місяць"
+              title={tr('Наступний місяць', 'Next month')}
               className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-purple-200/80 hover:text-white transition-all cursor-pointer shrink-0"
             >
               <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -657,7 +680,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
               onClick={handleTodayMonth}
               className="h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-purple-200 hover:text-white transition-all cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0"
             >
-              Сьогодні
+              {tr('Сьогодні', 'Today')}
             </button>
           </div>
 
@@ -673,10 +696,10 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                     ? 'bg-[#c49bff]/25 text-white border border-[#c49bff]/40 shadow-sm'
                     : 'text-purple-200/60 hover:text-white border border-transparent'
                 }`}
-                title="Режим сітки календаря"
+                title={tr('Режим сітки календаря', 'Calendar grid view')}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Сітка</span>
+                <span className="hidden sm:inline">{tr('Сітка', 'Grid')}</span>
               </button>
               <button
                 type="button"
@@ -686,10 +709,10 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                     ? 'bg-[#c49bff]/25 text-white border border-[#c49bff]/40 shadow-sm'
                     : 'text-purple-200/60 hover:text-white border border-transparent'
                 }`}
-                title="Режим списку днів за тижнями"
+                title={tr('Режим списку днів за тижнями', 'Weekly day list view')}
               >
                 <List className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Список</span>
+                <span className="hidden sm:inline">{tr('Список', 'List')}</span>
               </button>
             </div>
 
@@ -735,7 +758,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                 type="button"
                 onClick={onExportCsv}
                 className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-purple-200/75 hover:text-white transition-all cursor-pointer flex items-center justify-center shrink-0"
-                title="Експорт угод місяця в CSV"
+                title={tr('Експорт угод місяця в CSV', 'Export month trades to CSV')}
               >
                 <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -749,7 +772,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                 className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl text-xs font-semibold bg-[#c49bff] hover:bg-[#d8b4fe] text-[#110820] shadow-[0_0_20px_rgba(196,155,255,0.35)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
-                <span className="hidden sm:inline">Нова угода</span>
+                <span className="hidden sm:inline">{tr('Нова угода', 'New Trade')}</span>
               </button>
             )}
           </div>
@@ -760,7 +783,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
           {/* Card 1: Month Net PnL */}
           <div className="glass-panel rounded-2xl p-2.5 sm:p-5 relative overflow-hidden">
             <div className="flex items-center justify-between text-xs text-purple-200/55 font-medium">
-              <span className="truncate">PnL за місяць</span>
+              <span className="truncate">{tr('PnL за місяць', 'Monthly PnL')}</span>
               {monthKpis.daysWithTrades > 0 && (
                 <span
                   className={`text-[9.5px] sm:text-[11px] tabular-nums font-bold whitespace-nowrap ${
@@ -791,7 +814,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <div className="flex items-center justify-between text-xs text-purple-200/55 font-medium">
               <span>Win Rate</span>
               <span className="text-[9.5px] sm:text-[11px] font-mono text-purple-200/70 truncate">
-                {monthKpis.greenDays}/{monthKpis.daysWithTrades} прибутк.
+                {monthKpis.greenDays}/{monthKpis.daysWithTrades} {tr('прибутк.', 'profitable')}
               </span>
             </div>
             <div className="flex items-baseline gap-1 sm:gap-2 mt-1 sm:mt-2 flex-wrap">
@@ -826,7 +849,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                 />
               </div>
               <span className="text-[9px] sm:text-[10px] text-purple-200/40 font-mono shrink-0">
-                {monthKpis.totalTrades} угод
+                {monthKpis.totalTrades} {tr('угод', 'trades')}
               </span>
             </div>
           </div>
@@ -834,14 +857,14 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
           {/* Card 3: Trades Count & Profit Factor */}
           <div className="glass-panel rounded-2xl p-2.5 sm:p-5">
             <div className="flex items-center justify-between text-xs text-purple-200/55 font-medium">
-              <span>Угоди</span>
+              <span>{tr('Угоди', 'Trades')}</span>
               <span className="text-[9.5px] sm:text-[11px] font-mono text-purple-200/70 truncate">
-                {monthKpis.daysWithTrades} торг. днів
+                {monthKpis.daysWithTrades} {tr('торг. днів', 'trading days')}
               </span>
             </div>
             <div className="text-lg sm:text-2xl lg:text-3xl font-bold font-mono tracking-tight text-white mt-1 sm:mt-2">
               {monthKpis.totalTrades}{' '}
-              <span className="text-xs font-normal text-purple-200/50">угод</span>
+              <span className="text-xs font-normal text-purple-200/50">{tr('угод', 'trades')}</span>
             </div>
             <div className="mt-1 sm:mt-2 text-[9.5px] sm:text-[11px] text-purple-200/50 flex items-center justify-between font-mono flex-wrap gap-x-2">
               <span>
@@ -855,11 +878,11 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
 
           {/* Card 4: Best Day & Worst Day */}
           <div className="glass-panel rounded-2xl p-2.5 sm:p-5">
-            <div className="text-xs text-purple-200/55 font-medium">Екстремуми дня</div>
+            <div className="text-xs text-purple-200/55 font-medium">{tr('Екстремуми дня', 'Day Extremes')}</div>
             <div className="mt-1 sm:mt-2 space-y-1 text-[10px] sm:text-xs font-mono">
               <div className="flex items-center justify-between">
                 <span className="text-emerald-400/80 flex items-center gap-1">
-                  <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Кращий:
+                  <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> {tr('Кращий:', 'Best:')}
                 </span>
                 <span className="font-bold text-emerald-400 truncate">
                   {monthKpis.bestDay ? `+$${formatMoney(monthKpis.bestDay.pnl)}` : '—'}
@@ -867,14 +890,14 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-rose-400/80 flex items-center gap-1">
-                  <ArrowDownRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Гірший:
+                  <ArrowDownRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> {tr('Гірший:', 'Worst:')}
                 </span>
                 <span className="font-bold text-rose-400 truncate">
                   {monthKpis.worstDay ? `-$${formatMoney(Math.abs(monthKpis.worstDay.pnl))}` : '—'}
                 </span>
               </div>
               <div className="pt-0.5 border-t border-white/[0.06] flex items-center justify-between text-[9.5px] sm:text-[11px] text-purple-200/50">
-                <span>Сер. PnL:</span>
+                <span>{tr('Сер. PnL:', 'Avg. PnL:')}</span>
                 <span
                   className={`font-bold ${
                     monthKpis.avgDayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -909,7 +932,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                 })}
                 {/* 8th Column Header: Weekly Summary (shown on xl+) */}
                 <div className="hidden xl:block text-center py-2 text-xs font-bold uppercase tracking-wider rounded-xl bg-[#c49bff]/10 border border-[#c49bff]/25 text-[#d8b4fe]">
-                  Підсумок
+                  {tr('Підсумок', 'Summary')}
                 </div>
               </div>
 
@@ -921,10 +944,10 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                       {/* Responsive Weekly Summary Banner (shown on mobile / tablet / small laptop < xl) */}
                       <div className="xl:hidden flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-[#c49bff]/[0.06] border border-[#c49bff]/20 text-[10px] sm:text-[11px] font-mono select-none">
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="font-bold text-[#d8b4fe] whitespace-nowrap">Тиждень {week.weekIndex}</span>
+                          <span className="font-bold text-[#d8b4fe] whitespace-nowrap">{tr('Тиждень', 'Week')} {week.weekIndex}</span>
                           {week.summary.daysTraded > 0 && (
                             <span className="text-[9px] sm:text-[10px] text-purple-200/85 font-semibold whitespace-nowrap px-1.5 py-0.5 rounded bg-white/[0.07] border border-white/[0.1]">
-                              {week.summary.daysTraded}д
+                              {week.summary.daysTraded}{tr('д', 'd')}
                             </span>
                           )}
                         </div>
@@ -945,7 +968,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                           </span>
                           {week.summary.tradesCount > 0 && (
                             <span className="text-[9px] sm:text-[10px] text-purple-200/60 whitespace-nowrap">
-                              {week.summary.tradesCount}у • {Math.round(week.summary.winRate)}%
+                              {week.summary.tradesCount}{tr('у', 't')} • {Math.round(week.summary.winRate)}%
                             </span>
                           )}
                         </div>
@@ -995,7 +1018,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                               title={
                                 hasTrades
                                   ? `${cell.dateStr}: ${formatSignedMoney(pnl)} (${cell.stats!.winsCount}W / ${cell.stats!.lossesCount}L, WR: ${Math.round(cell.stats!.winRate)}%${
-                                      cell.stats?.bestTrade ? `, краща: +$${formatMoney(cell.stats.bestTrade)}` : ''
+                                      cell.stats?.bestTrade ? `, ${tr('краща:', 'best:')} +$${formatMoney(cell.stats.bestTrade)}` : ''
                                     })`
                                   : undefined
                               }
@@ -1018,7 +1041,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                                 {hasTrades && (
                                   <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
                                     {cell.trades.some((t) => t.chart_url) && (
-                                      <span title="Є скріншоти угод" className="hidden sm:flex items-center">
+                                      <span title={tr('Є скріншоти угод', 'Has trade screenshots')} className="hidden sm:flex items-center">
                                         <ImageIcon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#c49bff]/75" />
                                       </span>
                                     )}
@@ -1032,7 +1055,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                                       }`}
                                     >
                                       {cell.stats!.tradesCount}
-                                      <span className="hidden sm:inline">&nbsp;у.</span>
+                                      <span className="hidden sm:inline">&nbsp;{tr('у.', 't.')}</span>
                                     </span>
                                   </div>
                                 )}
@@ -1057,7 +1080,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                               ) : (
                                 <div className="my-auto text-center opacity-0 group-hover:opacity-40 transition-opacity">
                                   <span className="text-[9px] sm:text-[10px] text-purple-200/40 font-mono hidden sm:inline">
-                                    Немає угод
+                                    {tr('Немає угод', 'No trades')}
                                   </span>
                                 </div>
                               )}
@@ -1090,7 +1113,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                         <div
                           title={
                             week.summary.tradesCount > 0
-                              ? `Підсумок: ${formatSignedMoney(week.summary.totalPnl)} (${week.summary.daysTraded} торг. дні, ${week.summary.tradesCount} угод, ${week.summary.winsCount}W/${week.summary.lossesCount}L, WR: ${Math.round(week.summary.winRate)}%)`
+                              ? `${tr('Підсумок:', 'Summary:')} ${formatSignedMoney(week.summary.totalPnl)} (${week.summary.daysTraded} ${tr('торг. дні', 'trading days')}, ${week.summary.tradesCount} ${tr('угод', 'trades')}, ${week.summary.winsCount}W/${week.summary.lossesCount}L, WR: ${Math.round(week.summary.winRate)}%)`
                               : undefined
                           }
                           className="hidden xl:flex min-h-[78px] sm:min-h-[92px] lg:min-h-[105px] h-full p-1.5 xs:p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-[#c49bff]/[0.05] border border-[#c49bff]/20 flex-col justify-between select-none"
@@ -1100,9 +1123,9 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                             {week.summary.daysTraded > 0 ? (
                               <span
                                 className="font-mono font-bold text-[11px] sm:text-xs text-[#d8b4fe]/90 pl-0.5"
-                                title={`${week.summary.daysTraded} активних торгових дні`}
+                                title={`${week.summary.daysTraded} ${tr('активних торгових дні', 'active trading days')}`}
                               >
-                                {week.summary.daysTraded}д
+                                {week.summary.daysTraded}{tr('д', 'd')}
                               </span>
                             ) : (
                               <span />
@@ -1111,10 +1134,10 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                             {week.summary.tradesCount > 0 && (
                               <span
                                 className="font-mono font-semibold text-[10px] sm:text-[11px] text-[#d8b4fe]/80 pr-0.5"
-                                title={`${week.summary.tradesCount} угод за тиждень`}
+                                title={`${week.summary.tradesCount} ${tr('угод за тиждень', 'trades this week')}`}
                               >
                                 {week.summary.tradesCount}
-                                <span className="hidden sm:inline"> у.</span>
+                                <span className="hidden sm:inline"> {tr('у.', 't.')}</span>
                               </span>
                             )}
                           </div>
@@ -1167,11 +1190,11 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <div className="flex items-center gap-2">
               <CalendarIcon className="w-4 h-4 text-[#c49bff]" />
               <h3 className="text-base font-bold text-white">
-                Розклад торгівлі за тижнями ({monthTitle})
+                {tr('Розклад торгівлі за тижнями', 'Weekly Trading Schedule')} ({monthTitle})
               </h3>
             </div>
             <div className="text-xs font-mono text-purple-200/60">
-              Днів із торгами: <strong className="text-white">{monthKpis.daysWithTrades}</strong>
+              {tr('Днів із торгами:', 'Days traded:')} <strong className="text-white">{monthKpis.daysWithTrades}</strong>
             </div>
           </div>
 
@@ -1190,11 +1213,11 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                   <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-white/[0.04]">
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-1 rounded-lg bg-[#c49bff]/15 text-[#e9d5ff] font-bold text-xs sm:text-sm border border-[#c49bff]/25">
-                        Тиждень {week.weekIndex}
+                        {tr('Тиждень', 'Week')} {week.weekIndex}
                       </span>
                       <span className="text-xs text-purple-200/50">
                         {week.summary.daysTraded}{' '}
-                        {week.summary.daysTraded === 1 ? 'торговий день' : 'торгових дні'}
+                        {week.summary.daysTraded === 1 ? tr('торговий день', 'trading day') : tr('торгових дні', 'trading days')}
                       </span>
                     </div>
 
@@ -1254,7 +1277,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                                 </span>
                                 {cell.isToday && (
                                   <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[#c49bff] text-[#110820]">
-                                    Сьогодні
+                                    {tr('Сьогодні', 'Today')}
                                   </span>
                                 )}
                               </div>
@@ -1267,7 +1290,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                                     : 'bg-white/10 text-purple-200'
                                 }`}
                               >
-                                {cell.stats!.tradesCount} угод
+                                {cell.stats!.tradesCount} {tr('угод', 'trades')}
                               </span>
                             </div>
 
@@ -1300,11 +1323,11 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                             <div className="pt-1.5 border-t border-white/[0.05] flex items-center justify-between text-[10px] font-mono text-purple-200/50">
                               <span>
                                 {cell.stats?.bestTrade
-                                  ? `Краща: +$${formatMoney(cell.stats.bestTrade)}`
+                                  ? `${tr('Краща:', 'Best:')} +$${formatMoney(cell.stats.bestTrade)}`
                                   : '—'}
                               </span>
                               <span className="text-[#c49bff] hover:underline">
-                                {isSelected ? 'Сховати деталі ▲' : 'Переглянути ▼'}
+                                {isSelected ? tr('Сховати деталі ▲', 'Hide details ▲') : tr('Переглянути ▼', 'View ▼')}
                               </span>
                             </div>
                           </div>
@@ -1313,7 +1336,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                     </div>
                   ) : (
                     <div className="py-2.5 text-center text-xs text-purple-200/40 italic">
-                      Немає активних угод на цьому тижні
+                      {tr('Немає активних угод на цьому тижні', 'No active trades this week')}
                     </div>
                   )}
                 </div>
@@ -1336,12 +1359,12 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                   <span>{formattedSelectedDate}</span>
                   {selectedDayDate === todayStr && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#c49bff]/20 text-[#d8b4fe] border border-[#c49bff]/30">
-                      Сьогодні
+                      {tr('Сьогодні', 'Today')}
                     </span>
                   )}
                 </h3>
                 <p className="text-xs text-purple-200/55">
-                  Закрито угод: {selectedDayTrades.length} • детальний розбір результатів дня.
+                  {tr('Закрито угод:', 'Closed trades:')} {selectedDayTrades.length} • {tr('детальний розбір результатів дня.', 'detailed breakdown of the day.')}
                 </p>
               </div>
             </div>
@@ -1354,14 +1377,14 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] text-white flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Додати угоду</span>
+                  <span>{tr('Додати угоду', 'Add Trade')}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setSelectedDayDate(null)}
                 className="p-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-purple-200/70 hover:text-white transition-all cursor-pointer"
-                title="Закрити деталі дня"
+                title={tr('Закрити деталі дня', 'Close day details')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1373,7 +1396,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <div className="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
                 <div className="text-[10px] text-purple-200/50 uppercase font-semibold">
-                  Денний PnL
+                  {tr('Денний PnL', 'Daily PnL')}
                 </div>
                 <div
                   className={`text-lg font-bold font-mono mt-0.5 ${
@@ -1385,7 +1408,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
               </div>
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                <div className="text-[10px] text-purple-200/50 uppercase font-semibold">Угод</div>
+                <div className="text-[10px] text-purple-200/50 uppercase font-semibold">{tr('Угод', 'Trades')}</div>
                 <div className="text-lg font-bold font-mono text-white mt-0.5">
                   {selectedDayStats.tradesCount}{' '}
                   <span className="text-xs text-purple-200/50 font-normal">
@@ -1412,7 +1435,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
                 <div className="text-[10px] text-purple-200/50 uppercase font-semibold">
-                  Прибуток / Збиток
+                  {tr('Прибуток / Збиток', 'Profit / Loss')}
                 </div>
                 <div className="text-xs font-mono mt-1 text-purple-200">
                   <span className="text-emerald-400 font-bold">+${formatMoney(selectedDayStats.grossProfit)}</span>
@@ -1423,7 +1446,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
                 <div className="text-[10px] text-purple-200/50 uppercase font-semibold">
-                  Комісії та фандінг
+                  {tr('Комісії та фандінг', 'Fees & Funding')}
                 </div>
                 <div className="text-sm font-bold font-mono text-purple-200 mt-1">
                   -${formatMoney(selectedDayStats.totalFees)}
@@ -1432,7 +1455,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             </div>
           ) : (
             <div className="py-6 text-center text-xs text-purple-200/50 bg-white/[0.015] rounded-xl border border-white/[0.04]">
-              На цю дату не зафіксовано закритих угод.
+              {tr('На цю дату не зафіксовано закритих угод.', 'No closed trades recorded on this date.')}
             </div>
           )}
 
@@ -1440,7 +1463,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
           {selectedDayTrades.length > 0 && (
             <div className="space-y-2 mt-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-purple-200/60 px-1">
-                Угоди дня ({selectedDayTrades.length})
+                {tr('Угоди дня', 'Day Trades')} ({selectedDayTrades.length})
               </div>
 
               <div className="divide-y divide-white/[0.06] border border-white/[0.06] rounded-2xl overflow-hidden bg-white/[0.01]">
@@ -1448,9 +1471,9 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                   const isLong = trade.direction === 'LONG';
                   const isPos = trade.pnl > 0;
                   const timeStr = trade.exit_date
-                    ? formatDisplayDateTime(trade.exit_date)
+                    ? formatDisplayDateTime(trade.exit_date, true, dateLocale)
                     : trade.entry_date
-                    ? formatDisplayDateTime(trade.entry_date)
+                    ? formatDisplayDateTime(trade.entry_date, true, dateLocale)
                     : '';
 
                   return (
@@ -1482,7 +1505,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                             {trade.chart_url && (
                               <span
                                 className="text-[10px] text-[#c49bff] flex items-center gap-0.5"
-                                title="Є скріншот графіку"
+                                title={tr('Є скріншот графіку', 'Has chart screenshot')}
                               >
                                 <ImageIcon className="w-3 h-3" />
                               </span>
@@ -1492,11 +1515,11 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                             {timeStr && <span>{timeStr}</span>}
                             <span>•</span>
                             <span>
-                              Вхід: ${formatMoney(trade.entry_price)}
-                              {trade.exit_price ? ` → Вихід: $${formatMoney(trade.exit_price)}` : ''}
+                              {tr('Вхід:', 'Entry:')} ${formatMoney(trade.entry_price)}
+                              {trade.exit_price ? ` → ${tr('Вихід:', 'Exit:')} $${formatMoney(trade.exit_price)}` : ''}
                             </span>
                             <span className="hidden xs:inline">•</span>
-                            <span className="hidden xs:inline">К-ть: {trade.quantity}</span>
+                            <span className="hidden xs:inline">{tr('К-ть:', 'Qty:')} {trade.quantity}</span>
                           </div>
                         </div>
                       </div>
@@ -1507,11 +1530,11 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                         <div className="hidden sm:flex items-center gap-1.5 text-xs">
                           {trade.followed_rules ? (
                             <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                              <CheckCircle2 className="w-3 h-3" /> Правила
+                              <CheckCircle2 className="w-3 h-3" /> {tr('Правила', 'Rules')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                              <XCircle className="w-3 h-3" /> Порушення
+                              <XCircle className="w-3 h-3" /> {tr('Порушення', 'Violation')}
                             </span>
                           )}
                         </div>
@@ -1570,7 +1593,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                           type="button"
                           className="px-2.5 py-1 text-xs rounded-lg bg-white/[0.04] group-hover:bg-[#c49bff]/20 group-hover:text-white text-purple-200/70 border border-white/[0.08] group-hover:border-[#c49bff]/30 transition-all shrink-0"
                         >
-                          Деталі
+                          {tr('Деталі', 'Details')}
                         </button>
                       </div>
                     </div>
@@ -1589,14 +1612,14 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#c49bff]" />
-                <span>Динаміка накопичувального PnL за {monthTitle}</span>
+                <span>{tr('Динаміка накопичувального PnL за', 'Cumulative PnL Dynamics for')} {monthTitle}</span>
               </h3>
               <p className="text-xs text-purple-200/50 mt-0.5">
-                Як зростав або змінювався капітал протягом календарного місяця.
+                {tr('Як зростав або змінювався капітал протягом календарного місяця.', 'How capital grew or changed throughout the calendar month.')}
               </p>
             </div>
             <div className="font-mono text-sm font-bold text-right">
-              Кінцевий PnL:{' '}
+              {tr('Кінцевий PnL:', 'Ending PnL:')}{' '}
               <span className={monthKpis.totalPnl >= 0 ? 'text-[#c49bff]' : 'text-rose-400'}>
                 {formatSignedMoney(monthKpis.totalPnl)}
               </span>
@@ -1628,20 +1651,20 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
                       <div className="glass-popover p-3 rounded-xl text-xs font-mono">
                         <div className="text-purple-200/60 text-[10px]">{d.day}</div>
                         <div className="text-white mt-1">
-                          День:{' '}
+                          {tr('День:', 'Day:')}{' '}
                           <span className={d.pnl >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                             {formatSignedMoney(d.pnl)}
                           </span>
                         </div>
                         <div className="text-purple-200 mt-0.5">
-                          Накопичений PnL:{' '}
+                          {tr('Накопичений PnL:', 'Cumulative PnL:')}{' '}
                           <span className="text-[#c49bff] font-bold">
                             {formatSignedMoney(d.cumulative)}
                           </span>
                         </div>
                         {d.trades > 0 && (
                           <div className="text-purple-200/50 text-[10px] mt-1 border-t border-white/[0.08] pt-1">
-                            Угод за день: {d.trades}
+                            {tr('Угод за день:', 'Trades on day:')} {d.trades}
                           </div>
                         )}
                       </div>

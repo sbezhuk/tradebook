@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import type { Trade, AnalyticsData, BalancePoint } from '../types';
 import { OverallCapitalStrip } from './OverallCapitalStrip';
 import { formatDisplayDateTime } from '../utils/date';
@@ -28,11 +29,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onGoToInsights,
   onGoToCalendar,
 }) => {
+  const { tr, dateLocale, lang } = useLanguage();
+  const formatMonthLabel = (m: { month: string; label: string }) => {
+    if (lang !== 'en') return m.label;
+    const [y, mo] = m.month.split('-').map(Number);
+    if (y && mo) {
+      return new Date(y, mo - 1, 1).toLocaleDateString(dateLocale, {
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+    return m.label;
+  };
   const stats = analytics?.summary;
   const balanceCurve = analytics?.balance_curve || [];
   const availableMonths = analytics?.available_months || [];
   const activeMonthObj = availableMonths.find((m) => m.month === selectedMonth);
-  const periodLabel = activeMonthObj ? activeMonthObj.label : 'Весь час';
+  const periodLabel = activeMonthObj ? formatMonthLabel(activeMonthObj) : tr('Весь час', 'All time');
 
   const overallPnl = analytics?.overall_total_pnl ?? stats?.total_pnl ?? 0;
   const overallTrades = analytics?.overall_total_trades ?? stats?.total_trades ?? 0;
@@ -57,9 +70,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight text-white">Огляд портфелю</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-white">{tr('Огляд портфелю', 'Portfolio Overview')}</h1>
           <p className="text-sm text-purple-200/50 mt-1">
-            Звітний період: <span className="text-[#c49bff] font-medium">{periodLabel}</span> • статистика розраховується за вибраним місяцем.
+            {tr('Звітний період:', 'Reporting period:')} <span className="text-[#c49bff] font-medium">{periodLabel}</span> • {tr('статистика розраховується за вибраним місяцем.', 'stats are calculated for the selected month.')}
           </p>
         </div>
 
@@ -89,7 +102,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     : 'bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] text-purple-200/75 hover:text-white'
                 }`}
               >
-                <span>{m.label}</span>
+                <span>{formatMonthLabel(m)}</span>
                 <span
                   className={`font-mono text-[11px] ${
                     active
@@ -119,7 +132,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 : 'bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] text-purple-200/75 hover:text-white'
             }`}
           >
-            Весь час
+            {tr('Весь час', 'All time')}
           </button>
         </div>
       )}
@@ -152,11 +165,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="text-[11px] text-purple-200/45 mt-1">
             {periodCumDeposits > 0 ? (
               <span>
-                Від депозиту ${periodCumDeposits.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                {tr('Від депозиту', 'Of deposit')} ${periodCumDeposits.toLocaleString('en-US', { maximumFractionDigits: 2 })}
               </span>
             ) : (
               <span>
-                Середній трейд: {stats && stats.average_trade >= 0 ? '+' : '-'}$
+                {tr('Середній трейд:', 'Avg trade:')} {stats && stats.average_trade >= 0 ? '+' : '-'}$
                 {Math.abs(stats?.average_trade ?? 0).toFixed(2)}
               </span>
             )}
@@ -169,7 +182,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             {stats?.win_rate ?? 0}%
           </div>
           <div className="text-[11px] text-purple-200/45 mt-1">
-            {stats?.winning_trades ?? 0} прибуткових / {stats?.losing_trades ?? 0} збиткових
+            {stats?.winning_trades ?? 0} {tr('прибуткових', 'winning')} / {stats?.losing_trades ?? 0} {tr('збиткових', 'losing')}
           </div>
         </div>
 
@@ -179,17 +192,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             {stats?.profit_factor ?? 0}
           </div>
           <div className="text-[11px] text-purple-200/45 mt-1">
-            Макс. серія перемог: {stats?.max_consecutive_wins ?? 0}
+            {tr('Макс. серія перемог:', 'Max win streak:')} {stats?.max_consecutive_wins ?? 0}
           </div>
         </div>
 
         <div className="glass-panel rounded-2xl p-5">
-          <div className="text-xs text-purple-200/55 font-medium">Дисципліна плану</div>
+          <div className="text-xs text-purple-200/55 font-medium">{tr('Дисципліна плану', 'Plan Discipline')}</div>
           <div className="text-2xl font-bold font-mono text-[#c49bff] mt-1.5">
             {stats?.rule_discipline_rate ?? 100}%
           </div>
           <div className="text-[11px] text-purple-200/45 mt-1">
-            Відкритих позицій зараз: {stats?.open_trades ?? 0}
+            {tr('Відкритих позицій зараз:', 'Open positions now:')} {stats?.open_trades ?? 0}
           </div>
         </div>
       </div>
@@ -201,16 +214,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h2 className="text-sm font-semibold text-white">Динаміка росту балансу</h2>
+                <h2 className="text-sm font-semibold text-white">{tr('Динаміка росту балансу', 'Balance Growth')}</h2>
                 <p className="text-xs text-purple-200/45 mt-0.5">
-                  {periodLabel} • баланс з урахуванням депозитів
+                  {periodLabel} • {tr('баланс з урахуванням депозитів', 'balance including deposits')}
                 </p>
               </div>
               <button
                 onClick={onGoToInsights}
                 className="text-xs text-[#c49bff] hover:underline flex items-center space-x-1 cursor-pointer"
               >
-                <span>Аналітика</span>
+                <span>{tr('Аналітика', 'Analytics')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -237,7 +250,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="h-44">
             {balanceCurve.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-purple-200/40">
-                Немає даних для графіка
+                {tr('Немає даних для графіка', 'No chart data')}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -270,7 +283,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                               : `${point.label} • ${point.date}`}
                           </div>
                           <div className="font-mono text-[#c49bff]">
-                            Баланс: {formatUsd(point.balance)}
+                            {tr('Баланс:', 'Balance:')} {formatUsd(point.balance)}
                           </div>
                           {point.event_type !== 'start' && (
                             <div
@@ -278,7 +291,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                 point.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
                               }`}
                             >
-                              Зміна: {point.delta >= 0 ? '+' : ''}
+                              {tr('Зміна:', 'Change:')} {point.delta >= 0 ? '+' : ''}
                               {formatUsd(point.delta)}
                             </div>
                           )}
@@ -288,7 +301,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                                 point.growth_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'
                               }`}
                             >
-                              Приріст: {point.growth_pct >= 0 ? '+' : ''}
+                              {tr('Приріст:', 'Growth:')} {point.growth_pct >= 0 ? '+' : ''}
                               {point.growth_pct.toFixed(2)}%
                             </div>
                           )}
@@ -313,8 +326,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="lg:col-span-7 glass-panel rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-sm font-semibold text-white">Останні угоди</h2>
-              <p className="text-xs text-purple-200/45 mt-0.5">Швидкий доступ до останніх позицій</p>
+              <h2 className="text-sm font-semibold text-white">{tr('Останні угоди', 'Recent Trades')}</h2>
+              <p className="text-xs text-purple-200/45 mt-0.5">{tr('Швидкий доступ до останніх позицій', 'Quick access to recent positions')}</p>
             </div>
             <div className="flex items-center gap-3">
               {onGoToCalendar && (
@@ -324,14 +337,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   className="text-xs text-purple-200/70 hover:text-white flex items-center space-x-1.5 transition-colors cursor-pointer"
                 >
                   <CalendarDays className="w-3.5 h-3.5 text-[#c49bff]" />
-                  <span>Календар PnL</span>
+                  <span>{tr('Календар PnL', 'PnL Calendar')}</span>
                 </button>
               )}
               <button
                 onClick={onGoToTrades}
                 className="text-xs text-[#c49bff] hover:underline flex items-center space-x-1 cursor-pointer"
               >
-                <span>Весь журнал</span>
+                <span>{tr('Весь журнал', 'Full journal')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -359,7 +372,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     <div>
                       <div className="text-xs font-semibold text-white">{t.symbol}</div>
                       <div className="text-[11px] text-purple-200/45">
-                        {t.market} • {formatDisplayDateTime(t.entry_date, false)}
+                        {t.market} • {formatDisplayDateTime(t.entry_date, false, dateLocale)}
                       </div>
                     </div>
                   </div>
@@ -367,7 +380,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   <div className="text-right">
                     {isOpen ? (
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-medium">
-                        Відкрита
+                        {tr('Відкрита', 'Open')}
                       </span>
                     ) : (
                       <>
@@ -389,7 +402,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             })}
             {trades.length === 0 && (
               <div className="py-8 text-center text-xs text-purple-200/40">
-                Поки що немає угод
+                {tr('Поки що немає угод', 'No trades yet')}
               </div>
             )}
           </div>
