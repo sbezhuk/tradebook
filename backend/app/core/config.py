@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     OTP_EXPIRE_MINUTES: int = int(os.getenv("OTP_EXPIRE_MINUTES", "10"))
     OTP_RESEND_COOLDOWN_SECONDS: int = int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "60"))
     OTP_MAX_ATTEMPTS: int = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
-    OTP_DEMO_BYPASS: bool = os.getenv("OTP_DEMO_BYPASS", "true").lower() in ("true", "1", "yes")
+    OTP_DEMO_BYPASS: bool = os.getenv("OTP_DEMO_BYPASS", "false").lower() in ("true", "1", "yes")
 
 settings = Settings()
 settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)

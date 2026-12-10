@@ -11,7 +11,6 @@ interface AuthContextType {
   sendRegisterOtp: (email: string, username: string, pass: string) => Promise<OtpSendResponse>;
   registerWithOtp: (email: string, username: string, pass: string, otpCode: string) => Promise<void>;
   resendOtp: (data: { email?: string; tempToken?: string; purpose?: 'registration' | 'login' }) => Promise<OtpSendResponse>;
-  loginDemo: () => Promise<void>;
   logout: () => void;
 }
 
@@ -84,10 +83,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return api.resendOtp({ email: data.email, temp_token: data.tempToken, purpose: data.purpose });
   };
 
-  const loginDemo = async () => {
-    await login('trader', 'password123');
-  };
-
   const logout = () => {
     api.setToken(null);
     setUser(null);
@@ -105,7 +100,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sendRegisterOtp,
         registerWithOtp,
         resendOtp,
-        loginDemo,
         logout,
       }}
     >

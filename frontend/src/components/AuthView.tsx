@@ -8,8 +8,6 @@ import {
   Lock,
   Mail,
   User as UserIcon,
-  ArrowRight,
-  Sparkles,
   CheckCircle2,
   Sun,
   Moon,
@@ -21,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export const AuthView: React.FC = () => {
-  const { login, verifyLoginOtp, sendRegisterOtp, registerWithOtp, resendOtp, loginDemo } = useAuth();
+  const { login, verifyLoginOtp, sendRegisterOtp, registerWithOtp, resendOtp } = useAuth();
   const { theme, setTheme } = useTheme();
   const { lang, setLang, tr } = useLanguage();
 
@@ -214,19 +212,6 @@ export const AuthView: React.FC = () => {
     }
   };
 
-  // Handle Demo Mode
-  const handleDemo = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      await loginDemo();
-    } catch (err: any) {
-      setError(err.message || tr('Не вдалося увійти в демо-акаунт', 'Failed to sign in to demo account'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Reset to form step
   const handleBackToForm = () => {
     setStep('form');
@@ -296,36 +281,6 @@ export const AuthView: React.FC = () => {
         <div className="glass-panel rounded-3xl p-7 sm:p-8">
           {step === 'form' ? (
             <>
-              {/* Quick Demo Button */}
-              <button
-                onClick={handleDemo}
-                disabled={loading}
-                className="w-full flex items-center justify-between p-4 bg-white/[0.03] hover:bg-white/[0.06] border border-[#c49bff]/25 hover:border-[#c49bff]/50 rounded-2xl text-left transition-all group mb-6 cursor-pointer"
-              >
-                <div className="flex items-center space-x-3.5">
-                  <div className="p-2.5 rounded-xl bg-[#c49bff]/15 text-[#c49bff]">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-white group-hover:text-[#c49bff] transition-colors">
-                      {tr('Демо-режим в 1 клік', '1-Click Demo Mode')}
-                    </div>
-                    <div className="text-[11px] text-purple-200/50">
-                      {tr('Готові угоди для швидкого ознайомлення', 'Sample trades for a quick walkthrough')}
-                    </div>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-purple-200/50 group-hover:text-[#c49bff] group-hover:translate-x-0.5 transition-all" />
-              </button>
-
-              <div className="flex items-center my-5">
-                <div className="flex-1 border-t border-white/[0.07]" />
-                <span className="px-3 text-[11px] uppercase tracking-wider text-purple-200/40 font-medium">
-                  {tr('або власний акаунт', 'or your own account')}
-                </span>
-                <div className="flex-1 border-t border-white/[0.07]" />
-              </div>
-
               {/* Tabs: Вхід / Реєстрація */}
               <div className="flex border-b border-white/[0.07] mb-5">
                 <button

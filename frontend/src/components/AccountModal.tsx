@@ -70,7 +70,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     { value: 'FUTURES', label: tr('Фʼючерси', 'Futures') },
     { value: 'SPOT', label: tr('Спот', 'Spot') },
     { value: 'PROP', label: tr('Prop-рахунок', 'Prop Account') },
-    { value: 'DEMO', label: tr('Демо / Тест', 'Demo / Test') },
   ];
 
   const TYPE_LABELS: Record<string, string> = {
