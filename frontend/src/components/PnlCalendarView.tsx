@@ -816,7 +816,7 @@ export const PnlCalendarView: React.FC<PnlCalendarViewProps> = ({
             <div className="flex items-center justify-between text-xs text-purple-200/55 font-medium">
               <span>Win Rate</span>
               <span className="text-[9.5px] sm:text-[11px] font-mono text-purple-200/70 truncate">
-                {monthKpis.greenDays}/{monthKpis.daysWithTrades} {tr('прибутк.', 'profitable')}
+                {monthKpis.greenDays}/{monthKpis.redDays} {tr('прибутк.', 'profitable')}
               </span>
             </div>
             <div className="flex items-baseline gap-1 sm:gap-2 mt-1 sm:mt-2 flex-wrap">
