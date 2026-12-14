@@ -38,6 +38,13 @@ from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Автентифікація"])
 
+REVIEW_DEMO_USERNAME = "demo_review"
+REVIEW_DEMO_DEFAULT_OTP = "123456"
+
+
+def _is_review_account(user: User | None) -> bool:
+    return bool(user and user.username == REVIEW_DEMO_USERNAME)
+
 
 @router.post("/register/send-otp", response_model=OtpSendResponse)
 def send_register_otp(user_in: UserCreate, db: Session = Depends(get_db)):
@@ -257,6 +264,17 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
             OTPCode.is_used == False
         ).order_by(OTPCode.created_at.desc()).first()
 
+        if _is_review_account(user) and credentials.otp_code == REVIEW_DEMO_DEFAULT_OTP:
+            if otp_record:
+                otp_record.is_used = True
+                db.commit()
+            token = create_access_token(subject=user.id)
+            return Token(
+                access_token=token,
+                token_type="bearer",
+                user=UserResponse.model_validate(user)
+            )
+
         if not otp_record:
             raise HTTPException(status_code=400, detail="Код підтвердження не знайдено або термін його дії минув.")
 
@@ -298,8 +316,9 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
         OTPCode.is_used == False
     ).update({"is_used": True})
 
-    # Generate new 6-digit OTP code
-    otp_code = generate_otp_code()
+    # Generate new 6-digit OTP code (fixed default OTP for review account only)
+    is_review = _is_review_account(user)
+    otp_code = REVIEW_DEMO_DEFAULT_OTP if is_review else generate_otp_code()
     code_hash = hash_otp_code(otp_code, user.email)
     expires_at = now + timedelta(minutes=settings.OTP_EXPIRE_MINUTES)
 
@@ -315,14 +334,15 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
     db.add(otp_record)
     db.commit()
 
-    # Send OTP via Gmail SMTP
-    try:
-        send_otp_email(to_email=user.email, code=otp_code, purpose="login")
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Не вдалося надіслати код на пошту: {str(e)}"
-        )
+    # Send OTP via Gmail SMTP (skip actual email dispatch for the review account)
+    if not is_review:
+        try:
+            send_otp_email(to_email=user.email, code=otp_code, purpose="login")
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Не вдалося надіслати код на пошту: {str(e)}"
+            )
 
     temp_token = create_temp_token(
         {"sub": str(user.id), "email": user.email, "purpose": "otp_login"},
@@ -457,7 +477,14 @@ def resend_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
         OTPCode.is_used == False
     ).update({"is_used": True})
 
-    otp_code = generate_otp_code()
+    user = None
+    if user_id is not None:
+        user = db.query(User).filter(User.id == user_id).first()
+    elif purpose == "login" and email:
+        user = db.query(User).filter(User.email == email).first()
+
+    is_review = _is_review_account(user) and purpose == "login"
+    otp_code = REVIEW_DEMO_DEFAULT_OTP if is_review else generate_otp_code()
     code_hash = hash_otp_code(otp_code, email)
     expires_at = now + timedelta(minutes=settings.OTP_EXPIRE_MINUTES)
 
@@ -473,13 +500,14 @@ def resend_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
     db.add(otp_record)
     db.commit()
 
-    try:
-        send_otp_email(to_email=email, code=otp_code, purpose=purpose)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Не вдалося надіслати код на пошту: {str(e)}"
-        )
+    if not is_review:
+        try:
+            send_otp_email(to_email=email, code=otp_code, purpose=purpose)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Не вдалося надіслати код на пошту: {str(e)}"
+            )
 
     return OtpSendResponse(
         message="Новий код підтвердження успішно надіслано на вашу пошту",

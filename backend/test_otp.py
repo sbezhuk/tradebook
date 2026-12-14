@@ -221,3 +221,70 @@ def test_max_attempts_exceeded():
     assert res6.status_code == 400
     assert "Перевищено ліміт спроб" in res6.json()["detail"]
 
+
+def test_demo_review_default_otp_only_for_review_account():
+    from app.core.security import get_password_hash
+
+    db = SessionLocal()
+    review_user = db.query(User).filter(User.username == "demo_review").first()
+    if not review_user:
+        review_user = User(
+            email="demo_review@tradebook.app",
+            username="demo_review",
+            hashed_password=get_password_hash("!Password1"),
+        )
+        db.add(review_user)
+    other_user = db.query(User).filter(User.username == "regular_otp_user").first()
+    if not other_user:
+        other_user = User(
+            email="regular_otp_user@example.com",
+            username="regular_otp_user",
+            hashed_password=get_password_hash("!Password1"),
+        )
+        db.add(other_user)
+    db.commit()
+    db.close()
+
+    # Wrong OTP must be rejected for demo_review
+    login_res = client.post("/api/v1/auth/login", json={
+        "username_or_email": "demo_review",
+        "password": "!Password1"
+    })
+    assert login_res.status_code == 200
+    login_data = login_res.json()
+    assert login_data["otp_required"] is True
+    temp_token = login_data["temp_token"]
+
+    bad_verify = client.post("/api/v1/auth/login/verify-otp", json={
+        "temp_token": temp_token,
+        "otp_code": "654321"
+    })
+    assert bad_verify.status_code == 400
+
+    # Default OTP 123456 succeeds for demo_review
+    good_verify = client.post("/api/v1/auth/login/verify-otp", json={
+        "temp_token": temp_token,
+        "otp_code": "123456"
+    })
+    assert good_verify.status_code == 200
+    assert "access_token" in good_verify.json()
+    assert good_verify.json()["user"]["username"] == "demo_review"
+
+    # Direct login with otp_code=123456 also succeeds for demo_review
+    direct_res = client.post("/api/v1/auth/login", json={
+        "username_or_email": "demo_review",
+        "password": "!Password1",
+        "otp_code": "123456"
+    })
+    assert direct_res.status_code == 200
+    assert "access_token" in direct_res.json()
+
+    # Other users must NOT accept 123456 as a default OTP
+    other_direct = client.post("/api/v1/auth/login", json={
+        "username_or_email": "regular_otp_user",
+        "password": "!Password1",
+        "otp_code": "123456"
+    })
+    assert other_direct.status_code == 400
+
+
