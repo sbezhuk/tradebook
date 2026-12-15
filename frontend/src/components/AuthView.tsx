@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeMode } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { ApiError } from '../utils/apiErrors';
 import {
   TrendingUp,
   Lock,
@@ -99,6 +100,9 @@ export const AuthView: React.FC = () => {
         }
       }
     } catch (err: any) {
+      if (err instanceof ApiError && err.code === 'OTP_RATE_LIMITED' && typeof err.params?.seconds === 'number') {
+        setCooldown(err.params.seconds);
+      }
       setError(err.message || tr('Помилка авторизації', 'Authentication error'));
     } finally {
       setLoading(false);
@@ -206,6 +210,9 @@ export const AuthView: React.FC = () => {
       setOtpDigits(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (err: any) {
+      if (err instanceof ApiError && err.code === 'OTP_RATE_LIMITED' && typeof err.params?.seconds === 'number') {
+        setCooldown(err.params.seconds);
+      }
       setError(err.message || tr('Не вдалося надіслати код повторно', 'Failed to resend verification code'));
     } finally {
       setResending(false);

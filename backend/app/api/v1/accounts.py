@@ -1,8 +1,9 @@
 from collections import defaultdict
 from typing import Dict, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.errors import AppHTTPException, ErrorCode
 from app.models.user import User
 from app.models.account import TradingAccount
 from app.models.trade import Trade
@@ -99,7 +100,11 @@ def create_account(
 
     name_clean = account_in.name.strip()
     if not name_clean:
-        raise HTTPException(status_code=400, detail="Назва акаунту не може бути порожньою")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.ACCOUNT_NAME_EMPTY,
+            detail="Account name cannot be empty",
+        )
 
     if account_in.is_default:
         db.query(TradingAccount).filter(
@@ -138,14 +143,22 @@ def update_account(
         .first()
     )
     if not account:
-        raise HTTPException(status_code=404, detail="Акаунт не знайдено")
+        raise AppHTTPException(
+            status_code=404,
+            code=ErrorCode.ACCOUNT_NOT_FOUND,
+            detail="Account not found",
+        )
 
     update_data = account_in.model_dump(exclude_unset=True)
 
     if "name" in update_data and update_data["name"] is not None:
         name_clean = update_data["name"].strip()
         if not name_clean:
-            raise HTTPException(status_code=400, detail="Назва акаунту не може бути порожньою")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.ACCOUNT_NAME_EMPTY,
+                detail="Account name cannot be empty",
+            )
         account.name = name_clean
 
     if "platform" in update_data and update_data["platform"] is not None:
@@ -201,12 +214,17 @@ def delete_account(
     )
     target = next((a for a in accounts if a.id == account_id), None)
     if not target:
-        raise HTTPException(status_code=404, detail="Акаунт не знайдено")
+        raise AppHTTPException(
+            status_code=404,
+            code=ErrorCode.ACCOUNT_NOT_FOUND,
+            detail="Account not found",
+        )
 
     if len(accounts) <= 1:
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Неможливо видалити єдиний акаунт профілю",
+            code=ErrorCode.ACCOUNT_DELETE_LAST_FORBIDDEN,
+            detail="Cannot delete the only account in your profile",
         )
 
     fallback = next((a for a in accounts if a.id != account_id and a.is_default), None)

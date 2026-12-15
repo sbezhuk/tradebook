@@ -44,7 +44,8 @@ def test_registration_otp_flow():
         "otp_code": "000000"
     })
     assert bad_res.status_code == 400
-    assert "Невірний код" in bad_res.json()["detail"]
+    assert "Invalid verification code" in bad_res.json()["detail"]
+    assert bad_res.json()["code"] == "OTP_INVALID"
 
     # We need the real 6-digit code for this test. We can compute which 6-digit code matches the hash:
     real_code = None
@@ -97,7 +98,8 @@ def test_registration_otp_rate_limiting():
         "password": password
     })
     assert res2.status_code == 429
-    assert "Зачекайте ще" in res2.json()["detail"]
+    assert "Please wait" in res2.json()["detail"]
+    assert res2.json()["code"] == "OTP_RATE_LIMITED"
 
 
 def test_login_otp_flow():
@@ -129,7 +131,8 @@ def test_login_otp_flow():
         "otp_code": "111111"
     })
     assert bad_verify.status_code == 400
-    assert "Невірний код" in bad_verify.json()["detail"]
+    assert "Invalid verification code" in bad_verify.json()["detail"]
+    assert bad_verify.json()["code"] == "OTP_INVALID"
 
     # Find the real code
     real_code = None
@@ -189,7 +192,8 @@ def test_expired_otp_rejected():
         "otp_code": "123456"
     })
     assert res.status_code == 400
-    assert "минув" in res.json()["detail"]
+    assert "expired" in res.json()["detail"]
+    assert res.json()["code"] == "OTP_EXPIRED"
 
 
 def test_max_attempts_exceeded():
@@ -219,7 +223,8 @@ def test_max_attempts_exceeded():
         "otp_code": "000000"
     })
     assert res6.status_code == 400
-    assert "Перевищено ліміт спроб" in res6.json()["detail"]
+    assert "Too many invalid attempts" in res6.json()["detail"]
+    assert res6.json()["code"] == "OTP_MAX_ATTEMPTS"
 
 
 def test_demo_review_default_otp_only_for_review_account():

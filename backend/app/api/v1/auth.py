@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from typing import Union
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.errors import AppHTTPException, ErrorCode
 from app.core.security import (
     get_password_hash,
     verify_password,
@@ -60,9 +61,9 @@ def send_register_otp(user_in: UserCreate, db: Session = Depends(get_db)):
     ).first()
     if existing:
         if existing.email.lower() == email:
-            raise HTTPException(status_code=400, detail="Користувач з таким email вже існує")
+            raise AppHTTPException(status_code=400, code=ErrorCode.AUTH_EMAIL_EXISTS, detail="A user with this email already exists")
         else:
-            raise HTTPException(status_code=400, detail="Користувач з таким логіном вже існує")
+            raise AppHTTPException(status_code=400, code=ErrorCode.AUTH_USERNAME_EXISTS, detail="A user with this username already exists")
 
     # Check resend cooldown
     now = datetime.now(timezone.utc)
@@ -79,9 +80,11 @@ def send_register_otp(user_in: UserCreate, db: Session = Depends(get_db)):
         elapsed = (now - created_at_utc).total_seconds()
         if elapsed < settings.OTP_RESEND_COOLDOWN_SECONDS:
             remaining = int(settings.OTP_RESEND_COOLDOWN_SECONDS - elapsed)
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Зачекайте ще {remaining} секунд перед повторним надсиланням коду."
+                code=ErrorCode.OTP_RATE_LIMITED,
+                detail=f"Please wait {remaining} seconds before requesting a new code.",
+                params={"seconds": remaining},
             )
 
     # Invalidate older registration OTPs for this email
@@ -111,9 +114,11 @@ def send_register_otp(user_in: UserCreate, db: Session = Depends(get_db)):
     try:
         send_otp_email(to_email=email, code=otp_code, purpose="registration")
     except Exception as e:
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Не вдалося надіслати код на пошту: {str(e)}"
+            code=ErrorCode.OTP_SEND_FAILED,
+            detail=f"Failed to send verification code to email: {str(e)}",
+            params={"error": str(e)},
         )
 
     return OtpSendResponse(
@@ -138,14 +143,15 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     ).first()
     if existing:
         if existing.email.lower() == email:
-            raise HTTPException(status_code=400, detail="Користувач з таким email вже існує")
+            raise AppHTTPException(status_code=400, code=ErrorCode.AUTH_EMAIL_EXISTS, detail="A user with this email already exists")
         else:
-            raise HTTPException(status_code=400, detail="Користувач з таким логіном вже існує")
+            raise AppHTTPException(status_code=400, code=ErrorCode.AUTH_USERNAME_EXISTS, detail="A user with this username already exists")
 
     if settings.OTP_REQUIRED and not user_in.otp_code:
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Будь ласка, введіть 6-значний код підтвердження з пошти"
+            code=ErrorCode.OTP_REQUIRED,
+            detail="Please enter the 6-digit verification code from your email"
         )
 
     if user_in.otp_code:
@@ -158,9 +164,10 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         ).order_by(OTPCode.created_at.desc()).first()
 
         if not otp_record:
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=400,
-                detail="Код підтвердження не знайдено або термін його дії закінчився. Запросіть новий код."
+                code=ErrorCode.OTP_NOT_FOUND_OR_EXPIRED,
+                detail="Verification code not found or expired. Please request a new code."
             )
 
         expires_at_utc = otp_record.expires_at
@@ -170,27 +177,34 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         if now > expires_at_utc:
             otp_record.is_used = True
             db.commit()
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=400,
-                detail="Термін дії коду підтвердження минув. Запросіть новий код."
+                code=ErrorCode.OTP_EXPIRED,
+                detail="Verification code expired. Please request a new code."
             )
 
         if otp_record.attempts >= settings.OTP_MAX_ATTEMPTS:
             otp_record.is_used = True
             db.commit()
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=400,
-                detail="Перевищено ліміт спроб введення коду. Будь ласка, запросіть новий код."
+                code=ErrorCode.OTP_MAX_ATTEMPTS,
+                detail="Too many invalid attempts. Please request a new verification code."
             )
 
         if not verify_otp_code(user_in.otp_code, email, otp_record.code_hash):
             otp_record.attempts += 1
             db.commit()
             remaining_attempts = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
-            detail = "Невірний код підтвердження."
+            detail = "Invalid verification code."
             if remaining_attempts > 0:
-                detail += f" Залишилось спроб: {remaining_attempts}."
-            raise HTTPException(status_code=400, detail=detail)
+                detail += f" Attempts remaining: {remaining_attempts}."
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.OTP_INVALID,
+                detail=detail,
+                params={"remaining_attempts": remaining_attempts},
+            )
 
         # Code is valid -> mark as used
         otp_record.is_used = True
@@ -239,9 +253,10 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
     ).first()
 
     if not user or not verify_password(credentials.password, user.hashed_password):
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Невірний логін або пароль",
+            code=ErrorCode.AUTH_INVALID_CREDENTIALS,
+            detail="Invalid username/email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -276,7 +291,11 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
             )
 
         if not otp_record:
-            raise HTTPException(status_code=400, detail="Код підтвердження не знайдено або термін його дії минув.")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.OTP_NOT_FOUND_OR_EXPIRED,
+                detail="Verification code not found or expired.",
+            )
 
         exp = otp_record.expires_at
         if exp.tzinfo is None:
@@ -284,21 +303,34 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
         if now > exp:
             otp_record.is_used = True
             db.commit()
-            raise HTTPException(status_code=400, detail="Термін дії коду минув. Будь ласка, запросіть новий код.")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.OTP_EXPIRED,
+                detail="Verification code expired. Please request a new code.",
+            )
 
         if otp_record.attempts >= settings.OTP_MAX_ATTEMPTS:
             otp_record.is_used = True
             db.commit()
-            raise HTTPException(status_code=400, detail="Перевищено ліміт спроб. Запросіть новий код.")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.OTP_MAX_ATTEMPTS,
+                detail="Too many invalid attempts. Please request a new verification code.",
+            )
 
         if not verify_otp_code(credentials.otp_code, user.email, otp_record.code_hash):
             otp_record.attempts += 1
             db.commit()
             remaining = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
-            detail = "Невірний код підтвердження."
+            detail = "Invalid verification code."
             if remaining > 0:
-                detail += f" Залишилось спроб: {remaining}."
-            raise HTTPException(status_code=400, detail=detail)
+                detail += f" Attempts remaining: {remaining}."
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.OTP_INVALID,
+                detail=detail,
+                params={"remaining_attempts": remaining},
+            )
 
         otp_record.is_used = True
         db.commit()
@@ -339,9 +371,11 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
         try:
             send_otp_email(to_email=user.email, code=otp_code, purpose="login")
         except Exception as e:
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Не вдалося надіслати код на пошту: {str(e)}"
+                code=ErrorCode.OTP_SEND_FAILED,
+                detail=f"Failed to send verification code to email: {str(e)}",
+                params={"error": str(e)},
             )
 
     temp_token = create_temp_token(
@@ -364,15 +398,16 @@ def verify_login_otp(payload: LoginVerifyOtpRequest, db: Session = Depends(get_d
     """
     token_data = decode_temp_token(payload.temp_token)
     if not token_data or token_data.get("purpose") != "otp_login":
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Сесія підтвердження коду застаріла. Будь ласка, увійдіть знову."
+            code=ErrorCode.AUTH_INVALID_TEMP_TOKEN,
+            detail="Verification session expired. Please sign in again."
         )
 
     user_id = int(token_data.get("sub"))
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Користувача не знайдено")
+        raise AppHTTPException(status_code=404, code=ErrorCode.AUTH_USER_NOT_FOUND, detail="User not found")
 
     now = datetime.now(timezone.utc)
     otp_record = db.query(OTPCode).filter(
@@ -382,9 +417,10 @@ def verify_login_otp(payload: LoginVerifyOtpRequest, db: Session = Depends(get_d
     ).order_by(OTPCode.created_at.desc()).first()
 
     if not otp_record:
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Код підтвердження не знайдено або термін його дії минув. Запросіть новий код."
+            code=ErrorCode.OTP_NOT_FOUND_OR_EXPIRED,
+            detail="Verification code not found or expired. Please request a new code."
         )
 
     exp = otp_record.expires_at
@@ -393,27 +429,34 @@ def verify_login_otp(payload: LoginVerifyOtpRequest, db: Session = Depends(get_d
     if now > exp:
         otp_record.is_used = True
         db.commit()
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Термін дії коду підтвердження минув. Запросіть новий код."
+            code=ErrorCode.OTP_EXPIRED,
+            detail="Verification code expired. Please request a new code."
         )
 
     if otp_record.attempts >= settings.OTP_MAX_ATTEMPTS:
         otp_record.is_used = True
         db.commit()
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Перевищено ліміт спроб введення коду. Запросіть новий код."
+            code=ErrorCode.OTP_MAX_ATTEMPTS,
+            detail="Too many invalid attempts. Please request a new verification code."
         )
 
     if not verify_otp_code(payload.otp_code, user.email, otp_record.code_hash):
         otp_record.attempts += 1
         db.commit()
         remaining = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
-        detail = "Невірний код підтвердження."
+        detail = "Invalid verification code."
         if remaining > 0:
-            detail += f" Залишилось спроб: {remaining}."
-        raise HTTPException(status_code=400, detail=detail)
+            detail += f" Attempts remaining: {remaining}."
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.OTP_INVALID,
+            detail=detail,
+            params={"remaining_attempts": remaining},
+        )
 
     # Valid -> mark as used
     otp_record.is_used = True
@@ -439,9 +482,10 @@ def resend_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
     if payload.temp_token:
         token_data = decode_temp_token(payload.temp_token)
         if not token_data or token_data.get("purpose") != "otp_login":
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Сесія застаріла. Будь ласка, поверніться до форми входу."
+                code=ErrorCode.AUTH_INVALID_TEMP_TOKEN,
+                detail="Verification session expired. Please sign in again."
             )
         user_id = int(token_data.get("sub"))
         email = token_data.get("email")
@@ -449,7 +493,11 @@ def resend_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
     elif payload.email:
         email = payload.email.strip().lower()
     else:
-        raise HTTPException(status_code=400, detail="Не вказано email або temp_token")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.AUTH_EMAIL_OR_TEMP_TOKEN_REQUIRED,
+            detail="Email or temp_token is required",
+        )
 
     now = datetime.now(timezone.utc)
     # Check cooldown
@@ -465,9 +513,11 @@ def resend_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
         elapsed = (now - created_at_utc).total_seconds()
         if elapsed < settings.OTP_RESEND_COOLDOWN_SECONDS:
             remaining = int(settings.OTP_RESEND_COOLDOWN_SECONDS - elapsed)
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Зачекайте ще {remaining} секунд перед повторним запитом коду."
+                code=ErrorCode.OTP_RATE_LIMITED,
+                detail=f"Please wait {remaining} seconds before requesting a new code.",
+                params={"seconds": remaining},
             )
 
     # Invalidate previous unused codes
@@ -504,9 +554,11 @@ def resend_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
         try:
             send_otp_email(to_email=email, code=otp_code, purpose=purpose)
         except Exception as e:
-            raise HTTPException(
+            raise AppHTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Не вдалося надіслати код на пошту: {str(e)}"
+                code=ErrorCode.OTP_SEND_FAILED,
+                detail=f"Failed to send verification code to email: {str(e)}",
+                params={"error": str(e)},
             )
 
     return OtpSendResponse(
@@ -525,9 +577,10 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
     ).first()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Невірний логін або пароль",
+            code=ErrorCode.AUTH_INVALID_CREDENTIALS,
+            detail="Invalid username/email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

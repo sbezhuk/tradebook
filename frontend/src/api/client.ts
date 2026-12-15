@@ -1,4 +1,5 @@
 import { trStatic } from '../context/LanguageContext';
+import { buildApiError, ApiError, type ApiErrorPayload } from '../utils/apiErrors';
 import type {
   AuthResponse,
   LoginResult,
@@ -58,20 +59,34 @@ class ApiClient {
     });
 
     if (response.status === 401) {
+      const errorData = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+      if (errorData.code === 'AUTH_INVALID_CREDENTIALS') {
+        throw buildApiError(
+          errorData,
+          trStatic('Невірний логін або пароль', 'Invalid username/email or password'),
+          response.status
+        );
+      }
       this.setToken(null);
       window.dispatchEvent(new Event('auth:unauthorized'));
-      throw new Error(trStatic('Сесія завершилась. Будь ласка, увійдіть знову.', 'Session expired. Please sign in again.'));
+      throw buildApiError(
+        errorData.code && errorData.code !== 'AUTH_UNAUTHORIZED' ? errorData : null,
+        trStatic('Сесія завершилась. Будь ласка, увійдіть знову.', 'Session expired. Please sign in again.'),
+        response.status
+      );
     }
 
     if (!response.ok) {
-      let errorMessage = trStatic('Сталася помилка при запиті', 'An error occurred during the request');
+      const fallback = trStatic('Сталася помилка при запиті', 'An error occurred during the request');
       try {
-        const errorData = await response.json();
-        errorMessage = errorData.detail || errorData.message || errorMessage;
-      } catch {
-        // fallback
+        const errorData = (await response.json()) as ApiErrorPayload;
+        throw buildApiError(errorData, fallback, response.status);
+      } catch (err) {
+        if (err instanceof ApiError) {
+          throw err;
+        }
+        throw new ApiError(fallback, { status: response.status });
       }
-      throw new Error(errorMessage);
     }
 
     if (response.status === 204) {
@@ -269,8 +284,8 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || fallbackError);
+      const errorData = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+      throw buildApiError(errorData, fallbackError, response.status);
     }
 
     return response.json();
@@ -384,8 +399,12 @@ class ApiClient {
     });
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || trStatic('Не вдалося завантажити зображення', 'Failed to upload image'));
+      const errorData = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+      throw buildApiError(
+        errorData,
+        trStatic('Не вдалося завантажити зображення', 'Failed to upload image'),
+        response.status
+      );
     }
 
     return response.json();

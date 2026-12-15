@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
+from fastapi import APIRouter, Depends, Query, UploadFile, File, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.errors import AppHTTPException, CsvImportError, ErrorCode
 from app.models.user import User
 from app.models.deposit import Deposit
 from app.schemas.deposit import (
@@ -118,23 +119,40 @@ async def preview_hyperliquid_deposits(
 ):
     target_account = resolve_user_account(db, current_user.id, account_id)
     if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Будь ласка, завантажте CSV файл експорту депозитів з Hyperliquid",
+            code=ErrorCode.IMPORT_DEPOSITS_CSV_FILE_REQUIRED,
+            detail="Please upload a Hyperliquid deposits export CSV file",
         )
 
     raw_bytes = await file.read()
     try:
         csv_text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_ENCODING_UTF8,
+            detail="File must be UTF-8 encoded",
+        )
 
     try:
         parsed_deposits = parse_hyperliquid_deposits_csv(csv_text, source_timezone=tz_name)
+    except CsvImportError as e:
+        raise AppHTTPException(status_code=400, code=e.code, detail=e.detail, params=e.params)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=str(e),
+            params={"error": str(e)},
+        )
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Помилка парсингу CSV: {str(e)}")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=f"CSV parsing error: {str(e)}",
+            params={"error": str(e)},
+        )
 
     existing = (
         db.query(Deposit)
@@ -282,23 +300,40 @@ async def import_hyperliquid_deposits(
 ):
     target_account = resolve_user_account(db, current_user.id, account_id)
     if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(
+        raise AppHTTPException(
             status_code=400,
-            detail="Будь ласка, завантажте CSV файл експорту депозитів з Hyperliquid",
+            code=ErrorCode.IMPORT_DEPOSITS_CSV_FILE_REQUIRED,
+            detail="Please upload a Hyperliquid deposits export CSV file",
         )
 
     raw_bytes = await file.read()
     try:
         csv_text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_ENCODING_UTF8,
+            detail="File must be UTF-8 encoded",
+        )
 
     try:
         parsed_deposits = parse_hyperliquid_deposits_csv(csv_text, source_timezone=tz_name)
+    except CsvImportError as e:
+        raise AppHTTPException(status_code=400, code=e.code, detail=e.detail, params=e.params)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=str(e),
+            params={"error": str(e)},
+        )
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Помилка парсингу CSV: {str(e)}")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=f"CSV parsing error: {str(e)}",
+            params={"error": str(e)},
+        )
 
     if not parsed_deposits:
         return HyperliquidDepositImportResponse(
@@ -374,7 +409,11 @@ def delete_deposit(
         .first()
     )
     if not deposit:
-        raise HTTPException(status_code=404, detail="Депозит не знайдено")
+        raise AppHTTPException(
+            status_code=404,
+            code=ErrorCode.DEPOSIT_NOT_FOUND,
+            detail="Deposit not found",
+        )
 
     db.delete(deposit)
     db.commit()

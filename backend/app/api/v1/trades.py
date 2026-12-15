@@ -1,9 +1,10 @@
 from typing import Optional, List
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
+from fastapi import APIRouter, Depends, Query, status, UploadFile, File
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc, func
 from app.core.database import get_db
+from app.core.errors import AppHTTPException, CsvImportError, ErrorCode
 from app.models.user import User
 from app.models.trade import Trade
 from app.schemas.trade import (
@@ -80,7 +81,11 @@ def list_trades(
             month_start = datetime(year, m, 1)
             next_month_start = datetime(year + 1, 1, 1) if m == 12 else datetime(year, m + 1, 1)
         except ValueError:
-            raise HTTPException(status_code=400, detail="Невірний формат місяця. Очікується YYYY-MM")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.INVALID_MONTH_FORMAT,
+                detail="Invalid month format. Expected YYYY-MM",
+            )
         period_dt = func.coalesce(Trade.exit_date, Trade.entry_date)
         query = query.filter(period_dt >= month_start, period_dt < next_month_start)
     if date:
@@ -94,7 +99,11 @@ def list_trades(
             day_start = datetime(year, m, d)
             day_next = day_start + timedelta(days=1)
         except ValueError:
-            raise HTTPException(status_code=400, detail="Невірний формат дати. Очікується YYYY-MM-DD")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.INVALID_DATE_FORMAT,
+                detail="Invalid date format. Expected YYYY-MM-DD",
+            )
         period_dt = func.coalesce(Trade.exit_date, Trade.entry_date)
         query = query.filter(period_dt >= day_start, period_dt < day_next)
 
@@ -127,7 +136,11 @@ def create_trade(
 ):
     target_status = trade_in.status.upper()
     if target_status not in VALID_TRADE_STATUSES:
-        raise HTTPException(status_code=400, detail="Невірний статус угоди. Доступно: OPEN, CLOSED, CANCELLED")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.TRADE_INVALID_STATUS,
+            detail="Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED",
+        )
 
     if target_status != "CLOSED":
         exit_price = None
@@ -136,7 +149,11 @@ def create_trade(
     else:
         exit_price = trade_in.exit_price
         if exit_price is None and trade_in.pnl is None:
-            raise HTTPException(status_code=400, detail="Для закритої угоди необхідно вказати ціну виходу")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.TRADE_EXIT_PRICE_REQUIRED,
+                detail="Exit price is required for a closed trade",
+            )
         exit_date = trade_in.exit_date or datetime.utcnow()
         pnl, pnl_pct, r_multiple = calculate_trade_metrics(
             direction=trade_in.direction,
@@ -214,20 +231,40 @@ async def preview_hyperliquid_trades(
 ):
     target_account = resolve_user_account(db, current_user.id, account_id)
     if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="Будь ласка, завантажте CSV файл експорту з Hyperliquid")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_FILE_REQUIRED,
+            detail="Please upload a Hyperliquid export CSV file",
+        )
 
     raw_bytes = await file.read()
     try:
         csv_text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_ENCODING_UTF8,
+            detail="File must be UTF-8 encoded",
+        )
 
     try:
         parsed_trades = parse_hyperliquid_csv(csv_text, default_quote=quote, source_timezone=tz_name)
+    except CsvImportError as e:
+        raise AppHTTPException(status_code=400, code=e.code, detail=e.detail, params=e.params)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=str(e),
+            params={"error": str(e)},
+        )
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Помилка парсингу CSV: {str(e)}")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=f"CSV parsing error: {str(e)}",
+            params={"error": str(e)},
+        )
 
     existing = (
         db.query(Trade)
@@ -447,20 +484,40 @@ async def import_hyperliquid_trades(
 ):
     target_account = resolve_user_account(db, current_user.id, account_id)
     if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="Будь ласка, завантажте CSV файл експорту з Hyperliquid")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_FILE_REQUIRED,
+            detail="Please upload a Hyperliquid export CSV file",
+        )
 
     raw_bytes = await file.read()
     try:
         csv_text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="Файл повинен бути в кодуванні UTF-8")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_ENCODING_UTF8,
+            detail="File must be UTF-8 encoded",
+        )
 
     try:
         parsed_trades = parse_hyperliquid_csv(csv_text, default_quote=quote, source_timezone=tz_name)
+    except CsvImportError as e:
+        raise AppHTTPException(status_code=400, code=e.code, detail=e.detail, params=e.params)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=str(e),
+            params={"error": str(e)},
+        )
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Помилка парсингу CSV: {str(e)}")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.IMPORT_CSV_PARSE_ERROR,
+            detail=f"CSV parsing error: {str(e)}",
+            params={"error": str(e)},
+        )
 
     if not parsed_trades:
         return HyperliquidImportResponse(
@@ -572,7 +629,7 @@ def get_trade(
 ):
     trade = db.query(Trade).filter(Trade.id == trade_id, Trade.user_id == current_user.id).first()
     if not trade:
-        raise HTTPException(status_code=404, detail="Угоду не знайдено")
+        raise AppHTTPException(status_code=404, code=ErrorCode.TRADE_NOT_FOUND, detail="Trade not found")
     return TradeResponse.model_validate(trade)
 
 @router.put("/{trade_id}", response_model=TradeResponse)
@@ -584,7 +641,7 @@ def update_trade(
 ):
     trade = db.query(Trade).filter(Trade.id == trade_id, Trade.user_id == current_user.id).first()
     if not trade:
-        raise HTTPException(status_code=404, detail="Угоду не знайдено")
+        raise AppHTTPException(status_code=404, code=ErrorCode.TRADE_NOT_FOUND, detail="Trade not found")
 
     update_data = trade_in.model_dump(exclude_unset=True)
     if "account_id" in update_data:
@@ -601,7 +658,11 @@ def update_trade(
             setattr(trade, field, value)
 
     if trade.status not in VALID_TRADE_STATUSES:
-        raise HTTPException(status_code=400, detail="Невірний статус угоди. Доступно: OPEN, CLOSED, CANCELLED")
+        raise AppHTTPException(
+            status_code=400,
+            code=ErrorCode.TRADE_INVALID_STATUS,
+            detail="Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED",
+        )
 
     if trade.status != "CLOSED":
         trade.exit_price = None
@@ -611,7 +672,11 @@ def update_trade(
         trade.r_multiple = None
     else:
         if trade.exit_price is None and (trade.pnl is None or trade.pnl == 0.0):
-            raise HTTPException(status_code=400, detail="Для закритої угоди необхідно вказати ціну виходу")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.TRADE_EXIT_PRICE_REQUIRED,
+                detail="Exit price is required for a closed trade",
+            )
         if trade.exit_date is None:
             trade.exit_date = datetime.now(timezone.utc)
         pnl, pnl_pct, r_multiple = calculate_trade_metrics(
@@ -640,7 +705,7 @@ def delete_trade(
 ):
     trade = db.query(Trade).filter(Trade.id == trade_id, Trade.user_id == current_user.id).first()
     if not trade:
-        raise HTTPException(status_code=404, detail="Угоду не знайдено")
+        raise AppHTTPException(status_code=404, code=ErrorCode.TRADE_NOT_FOUND, detail="Trade not found")
     db.delete(trade)
     db.commit()
     return None

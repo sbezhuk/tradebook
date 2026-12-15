@@ -1131,4 +1131,56 @@ def test_hyperliquid_import_timezone_conversion():
     assert dep_items[0]["deposit_date"] == "2026-01-14T23:15:00Z"
 
 
+def test_error_codes_and_backward_compatibility():
+    # 1. Invalid credentials returns both code and backward-compatible detail
+    bad_login = client.post("/api/v1/auth/login", json={
+        "username_or_email": "nonexistent_user_xyz",
+        "password": "wrong_password",
+    })
+    assert bad_login.status_code == 401
+    bad_login_body = bad_login.json()
+    assert bad_login_body["code"] == "AUTH_INVALID_CREDENTIALS"
+    assert isinstance(bad_login_body["detail"], str) and bad_login_body["detail"]
+
+    # 2. Unauthorized returns AUTH_UNAUTHORIZED + detail
+    unauth = client.get("/api/v1/trades")
+    assert unauth.status_code == 401
+
+    # Authenticate as demo trader
+    login_res = client.post("/api/v1/auth/login", json={
+        "username_or_email": "trader",
+        "password": "password123",
+    })
+    assert login_res.status_code == 200
+    headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
+
+    # 3. Not found returns TRADE_NOT_FOUND + detail
+    not_found = client.get("/api/v1/trades/999999999", headers=headers)
+    assert not_found.status_code == 404
+    nf_body = not_found.json()
+    assert nf_body["code"] == "TRADE_NOT_FOUND"
+    assert isinstance(nf_body["detail"], str) and nf_body["detail"]
+
+    # 4. Invalid month format returns INVALID_MONTH_FORMAT + detail
+    bad_month = client.get("/api/v1/analytics?month=invalid", headers=headers)
+    assert bad_month.status_code == 400
+    bm_body = bad_month.json()
+    assert bm_body["code"] == "INVALID_MONTH_FORMAT"
+    assert isinstance(bm_body["detail"], str) and bm_body["detail"]
+
+    # 5. CSV import with invalid timezone returns code + detail + params
+    csv_data = "time,coin,dir,px,sz,fee,closedPnl\n01/15/2026 - 01:10:00,BTC,Open Long,90000,0.1,1,0\n"
+    bad_tz = client.post(
+        "/api/v1/trades/import/hyperliquid/preview?timezone=Invalid/Zone",
+        headers=headers,
+        files={"file": ("trades.csv", csv_data, "text/csv")},
+    )
+    assert bad_tz.status_code == 400
+    tz_body = bad_tz.json()
+    assert tz_body["code"] == "IMPORT_CSV_INVALID_TIMEZONE"
+    assert tz_body["params"] == {"timezone": "Invalid/Zone"}
+    assert "Invalid/Zone" in tz_body["detail"]
+
+
+
 

@@ -1,6 +1,6 @@
 from typing import Optional
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
+from app.core.errors import AppHTTPException, ErrorCode
 from app.models.account import TradingAccount
 from app.models.trade import Trade
 from app.models.deposit import Deposit
@@ -73,7 +73,7 @@ def resolve_user_account(
         .first()
     )
     if not acc:
-        raise HTTPException(status_code=404, detail="Акаунт не знайдено")
+        raise AppHTTPException(status_code=404, code=ErrorCode.ACCOUNT_NOT_FOUND, detail="Account not found")
     return acc
 
 
@@ -91,5 +91,5 @@ def validate_optional_account_filter(
         .first()
     )
     if not acc:
-        raise HTTPException(status_code=404, detail="Акаунт не знайдено")
+        raise AppHTTPException(status_code=404, code=ErrorCode.ACCOUNT_NOT_FOUND, detail="Account not found")
     return acc.id

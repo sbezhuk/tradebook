@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 from typing import List, Dict, Any, Optional, Tuple
 from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from app.core.errors import CsvImportError, ErrorCode
 from app.services.symbol_utils import normalize_symbol_pair
 
 
@@ -81,7 +82,11 @@ def _resolve_timezone(tz_name: Optional[str]) -> tzinfo:
             if hours <= 23 and mins <= 59:
                 delta = timedelta(hours=hours, minutes=mins)
                 return timezone(-delta if sign == "-" else delta)
-        raise ValueError(f"Невідома таймзона: {tz_name}")
+        raise CsvImportError(
+            code=ErrorCode.IMPORT_CSV_INVALID_TIMEZONE,
+            detail=f"Unknown timezone: {tz_name}",
+            params={"timezone": tz_name},
+        )
 
 
 def _parse_hl_time(time_str: str, source_tz: tzinfo = timezone.utc) -> datetime:
@@ -111,13 +116,19 @@ def parse_hyperliquid_csv(
     tz = _resolve_timezone(source_timezone)
     reader = csv.DictReader(io.StringIO(csv_content.strip()))
     if not reader.fieldnames:
-        raise ValueError("CSV файл порожній або не містить заголовків")
+        raise CsvImportError(
+            code=ErrorCode.IMPORT_CSV_EMPTY,
+            detail="CSV file is empty or missing headers",
+        )
 
     required_cols = {"time", "coin", "dir", "px", "sz", "fee", "closedPnl"}
     missing = required_cols - set(f.strip() for f in reader.fieldnames)
     if missing:
-        raise ValueError(
-            f"Невірний формат файлу Hyperliquid. Відсутні колонки: {', '.join(sorted(missing))}"
+        cols_str = ", ".join(sorted(missing))
+        raise CsvImportError(
+            code=ErrorCode.IMPORT_CSV_MISSING_COLUMNS,
+            detail=f"Invalid Hyperliquid file format. Missing columns: {cols_str}",
+            params={"columns": cols_str},
         )
 
     rows: List[Dict[str, Any]] = []
@@ -325,13 +336,19 @@ def parse_hyperliquid_deposits_csv(
     tz = _resolve_timezone(source_timezone)
     reader = csv.DictReader(io.StringIO(csv_content.strip()))
     if not reader.fieldnames:
-        raise ValueError("CSV файл порожній або не містить заголовків")
+        raise CsvImportError(
+            code=ErrorCode.IMPORT_CSV_EMPTY,
+            detail="CSV file is empty or missing headers",
+        )
 
     required_cols = {"time", "action", "accountValueChange"}
     missing = required_cols - set(f.strip() for f in reader.fieldnames if f)
     if missing:
-        raise ValueError(
-            f"Невірний формат файлу депозитів Hyperliquid. Відсутні колонки: {', '.join(sorted(missing))}"
+        cols_str = ", ".join(sorted(missing))
+        raise CsvImportError(
+            code=ErrorCode.IMPORT_DEPOSITS_CSV_MISSING_COLUMNS,
+            detail=f"Invalid Hyperliquid deposits file format. Missing columns: {cols_str}",
+            params={"columns": cols_str},
         )
 
     parsed: List[ParsedHyperliquidDeposit] = []

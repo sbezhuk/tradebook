@@ -1,7 +1,8 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.errors import AppHTTPException, ErrorCode
 from app.models.user import User
 from app.models.trade import Trade
 from app.models.deposit import Deposit
@@ -34,7 +35,11 @@ def get_analytics(
                 raise ValueError
             month = f"{year:04d}-{m:02d}"
         except ValueError:
-            raise HTTPException(status_code=400, detail="Невірний формат місяця. Очікується YYYY-MM")
+            raise AppHTTPException(
+                status_code=400,
+                code=ErrorCode.INVALID_MONTH_FORMAT,
+                detail="Invalid month format. Expected YYYY-MM",
+            )
 
     trades_query = db.query(Trade).filter(Trade.user_id == current_user.id)
     deposits_query = db.query(Deposit).filter(Deposit.user_id == current_user.id)
