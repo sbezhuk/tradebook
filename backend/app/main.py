@@ -64,7 +64,7 @@ async def app_http_exception_handler(request: Request, exc: AppHTTPException):
 app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 # Include Routers
-from app.api.v1.auth import router as auth_router
+from app.api.v1.auth import router as auth_router, ensure_review_account
 from app.api.v1.accounts import router as accounts_router
 from app.api.v1.trades import router as trades_router
 from app.api.v1.deposits import router as deposits_router
@@ -77,6 +77,8 @@ app.include_router(trades_router, prefix=settings.API_V1_STR)
 app.include_router(deposits_router, prefix=settings.API_V1_STR)
 app.include_router(analytics_router, prefix=settings.API_V1_STR)
 app.include_router(upload_router, prefix=settings.API_V1_STR)
+
+ensure_review_account()
 
 @app.get("/health", tags=["Система"])
 def health_check():

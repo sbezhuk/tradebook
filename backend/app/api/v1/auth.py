@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import get_db, SessionLocal
 from app.core.errors import AppHTTPException, ErrorCode
 from app.core.security import (
     get_password_hash,
@@ -40,11 +40,48 @@ from app.api.deps import get_current_user
 router = APIRouter(prefix="/auth", tags=["Автентифікація"])
 
 REVIEW_DEMO_USERNAME = "demo_review"
+REVIEW_DEMO_EMAIL = "demo_review@tradebook.app"
 REVIEW_DEMO_DEFAULT_OTP = "123456"
 
 
 def _is_review_account(user: User | None) -> bool:
     return bool(user and user.username == REVIEW_DEMO_USERNAME)
+
+
+def ensure_review_account() -> None:
+    """Idempotently ensure the demo_review account and its default trading account exist."""
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(
+            or_(User.username == REVIEW_DEMO_USERNAME, User.email == REVIEW_DEMO_EMAIL)
+        ).first()
+        if not user:
+            user = User(
+                email=REVIEW_DEMO_EMAIL,
+                username=REVIEW_DEMO_USERNAME,
+                hashed_password=get_password_hash("!Password1"),
+            )
+            db.add(user)
+            db.flush()
+
+        has_account = db.query(TradingAccount).filter(
+            TradingAccount.user_id == user.id
+        ).first()
+        if not has_account:
+            default_account = TradingAccount(
+                user_id=user.id,
+                name="Основний рахунок",
+                platform="HYPERLIQUID",
+                account_type="PERSONAL",
+                currency="USD",
+                color="#c49bff",
+                is_default=True,
+            )
+            db.add(default_account)
+
+        db.commit()
+    finally:
+        db.close()
 
 
 @router.post("/register/send-otp", response_model=OtpSendResponse)
