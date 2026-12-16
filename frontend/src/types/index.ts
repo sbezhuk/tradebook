@@ -1,6 +1,6 @@
 export type MarketType = 'CRYPTO' | 'FOREX' | 'STOCKS' | 'FUTURES' | 'COMMODITIES' | 'OTHER';
 export type DirectionType = 'LONG' | 'SHORT';
-export type StatusType = 'OPEN' | 'CLOSED' | 'CANCELLED';
+export type StatusType = 'OPEN' | 'CLOSED' | 'CANCELLED' | 'PLANNED';
 export type AccountPlatform = 'HYPERLIQUID' | 'OKX';
 export type AccountType = 'PERSONAL' | 'FUTURES' | 'SPOT' | 'PROP' | 'DEMO';
 

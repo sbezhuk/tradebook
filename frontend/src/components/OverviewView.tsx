@@ -354,6 +354,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             {trades.slice(0, 5).map((t) => {
               const isLong = t.direction === 'LONG';
               const isOpen = t.status === 'OPEN';
+              const isPlanned = t.status === 'PLANNED';
               const isWin = t.pnl > 0;
               return (
                 <div
@@ -381,6 +382,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     {isOpen ? (
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-medium">
                         {tr('Відкрита', 'Open')}
+                      </span>
+                    ) : isPlanned ? (
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-300 font-medium">
+                        {tr('Запланована', 'Planned')}
                       </span>
                     ) : (
                       <>

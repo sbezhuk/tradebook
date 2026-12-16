@@ -8,7 +8,7 @@ class TradeBase(BaseModel):
     symbol: str = Field(..., description="Торгова пара (напр. BTC/USDT, BTC/USDC або NVDA/USDT (IO))")
     market: str = Field(default="CRYPTO", description="CRYPTO, FOREX, STOCKS, FUTURES, COMMODITIES")
     direction: str = Field(..., description="LONG або SHORT")
-    status: str = Field(default="OPEN", description="OPEN, CLOSED, CANCELLED")
+    status: str = Field(default="OPEN", description="OPEN, CLOSED, CANCELLED, PLANNED")
     account_id: Optional[int] = Field(default=None, description="ID торгового акаунту")
     entry_date: UtcDateTime
     exit_date: OptionalUtcDateTime = None

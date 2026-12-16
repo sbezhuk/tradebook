@@ -188,6 +188,7 @@ export const TradeList: React.FC<TradeListProps> = ({
               { value: '', label: tr('Всі статуси', 'All statuses') },
               { value: 'CLOSED', label: tr('Закриті', 'Closed') },
               { value: 'OPEN', label: tr('Відкриті', 'Open') },
+              { value: 'PLANNED', label: tr('Заплановані', 'Planned') },
               { value: 'CANCELLED', label: tr('Скасовані', 'Cancelled') },
             ]}
           />
@@ -249,6 +250,7 @@ export const TradeList: React.FC<TradeListProps> = ({
                 {trades.map((trade) => {
                   const isLong = trade.direction === 'LONG';
                   const isOpen = trade.status === 'OPEN';
+                  const isPlanned = trade.status === 'PLANNED';
                   const isWin = trade.pnl > 0;
                   const isLoss = trade.pnl < 0;
 
@@ -313,10 +315,18 @@ export const TradeList: React.FC<TradeListProps> = ({
                           className={`inline-flex items-center justify-center h-5 px-2.5 rounded-full text-[10px] font-medium leading-none ${
                             isOpen
                               ? 'bg-amber-400/15 text-amber-300'
+                              : isPlanned
+                              ? 'bg-sky-400/15 text-sky-300'
                               : 'bg-white/[0.05] text-purple-200/65'
                           }`}
                         >
-                          {trade.status === 'OPEN' ? tr('Відкрита', 'Open') : trade.status === 'CLOSED' ? tr('Закрита', 'Closed') : tr('Скасована', 'Cancelled')}
+                          {trade.status === 'OPEN'
+                            ? tr('Відкрита', 'Open')
+                            : trade.status === 'PLANNED'
+                            ? tr('Запланована', 'Planned')
+                            : trade.status === 'CLOSED'
+                            ? tr('Закрита', 'Closed')
+                            : tr('Скасована', 'Cancelled')}
                         </span>
                       </td>
 
@@ -339,6 +349,8 @@ export const TradeList: React.FC<TradeListProps> = ({
                       <td className="py-3.5 px-3 text-right whitespace-nowrap">
                         {isOpen ? (
                           <span className="text-amber-300 font-mono text-[11px]">{tr('в процесі', 'in progress')}</span>
+                        ) : isPlanned ? (
+                          <span className="text-sky-300 font-mono text-[11px]">{tr('ліміт ордер', 'limit order')}</span>
                         ) : (
                           <div>
                             <div

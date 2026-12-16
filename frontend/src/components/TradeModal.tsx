@@ -513,6 +513,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     value={status}
                     onChange={(val) => handleStatusChange(val as StatusType)}
                     options={[
+                      { value: 'PLANNED', label: tr('Запланована (лімітний ордер)', 'Planned (limit order)') },
                       { value: 'OPEN', label: tr('Відкрита (в процесі)', 'Open (in progress)') },
                       { value: 'CLOSED', label: tr('Закрита', 'Closed') },
                       { value: 'CANCELLED', label: tr('Скасована', 'Cancelled') },
@@ -629,7 +630,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     value={exitPrice}
                     onChange={(e) => setExitPrice(e.target.value)}
                     placeholder={
-                      status === 'OPEN'
+                      status === 'PLANNED'
+                        ? tr('Лімітний ордер', 'Limit order')
+                        : status === 'OPEN'
                         ? tr('В процесі', 'In progress')
                         : status === 'CANCELLED'
                         ? tr('Скасована', 'Cancelled')
@@ -756,6 +759,18 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       </div>
                     );
                   })()}
+                </div>
+              )}
+
+              {status === 'PLANNED' && (
+                <div className="p-3 rounded-2xl bg-sky-400/10 border border-sky-400/25 text-[11px] text-sky-100/85 flex items-center space-x-2">
+                  <Clock className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                  <span>
+                    {tr(
+                      'Угода зберігається як запланована (лімітний ордер) — не враховується у статистику та баланс, доки ордер не виконається.',
+                      'Trade is saved as planned (limit order) — excluded from stats and balance until the order fills.'
+                    )}
+                  </span>
                 </div>
               )}
 

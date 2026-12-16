@@ -43,7 +43,7 @@ def list_trades(
     market: Optional[str] = Query(None, description="Фільтр за ринком (CRYPTO, FOREX, STOCKS тощо)"),
     symbol: Optional[str] = Query(None, description="Пошук за символом"),
     direction: Optional[str] = Query(None, description="LONG або SHORT"),
-    status: Optional[str] = Query(None, description="OPEN, CLOSED, CANCELLED"),
+    status: Optional[str] = Query(None, description="OPEN, CLOSED, CANCELLED, PLANNED"),
     tag: Optional[str] = Query(None, description="Фільтр за тегом"),
     month: Optional[str] = Query(None, description="Фільтр за звітним місяцем (YYYY-MM)"),
     date: Optional[str] = Query(None, description="Фільтр за конкретною датою (YYYY-MM-DD)"),
@@ -125,7 +125,7 @@ def list_trades(
         total=total
     )
 
-VALID_TRADE_STATUSES = {"OPEN", "CLOSED", "CANCELLED"}
+VALID_TRADE_STATUSES = {"OPEN", "CLOSED", "CANCELLED", "PLANNED"}
 
 
 @router.post("", response_model=TradeResponse, status_code=status.HTTP_201_CREATED)
@@ -139,7 +139,7 @@ def create_trade(
         raise AppHTTPException(
             status_code=400,
             code=ErrorCode.TRADE_INVALID_STATUS,
-            detail="Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED",
+            detail="Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED, PLANNED",
         )
 
     if target_status != "CLOSED":
@@ -661,7 +661,7 @@ def update_trade(
         raise AppHTTPException(
             status_code=400,
             code=ErrorCode.TRADE_INVALID_STATUS,
-            detail="Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED",
+            detail="Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED, PLANNED",
         )
 
     if trade.status != "CLOSED":

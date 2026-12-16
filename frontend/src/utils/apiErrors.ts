@@ -114,8 +114,8 @@ const ERROR_MESSAGES: Record<string, ErrorMessageResolver> = {
     trStatic('Угоду не знайдено', 'Trade not found'),
   TRADE_INVALID_STATUS: () =>
     trStatic(
-      'Невірний статус угоди. Доступно: OPEN, CLOSED, CANCELLED',
-      'Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED'
+      'Невірний статус угоди. Доступно: OPEN, CLOSED, CANCELLED, PLANNED',
+      'Invalid trade status. Allowed: OPEN, CLOSED, CANCELLED, PLANNED'
     ),
   TRADE_EXIT_PRICE_REQUIRED: () =>
     trStatic(

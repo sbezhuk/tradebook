@@ -1182,5 +1182,70 @@ def test_error_codes_and_backward_compatibility():
     assert "Invalid/Zone" in tz_body["detail"]
 
 
+def test_planned_trade_lifecycle():
+    import uuid
+    suffix = uuid.uuid4().hex[:8]
+    reg = client.post("/api/v1/auth/register", json={
+        "username": f"planned_{suffix}",
+        "email": f"planned_{suffix}@example.com",
+        "password": "password123",
+    })
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # 1. Create a PLANNED (limit order) trade
+    create_res = client.post("/api/v1/trades", headers=headers, json={
+        "symbol": "BTC/USDT",
+        "market": "CRYPTO",
+        "direction": "LONG",
+        "status": "PLANNED",
+        "entry_price": 62000.0,
+        "exit_price": 65000.0,  # Should be ignored while PLANNED
+        "quantity": 0.5,
+        "stop_loss": 60000.0,
+        "take_profit": 66000.0,
+        "entry_date": "2026-12-16T10:00:00Z",
+        "setup_notes": "Limit order at demand zone",
+    })
+    assert create_res.status_code == 201, create_res.text
+    planned = create_res.json()
+    assert planned["status"] == "PLANNED"
+    assert planned["exit_price"] is None
+    assert planned["exit_date"] is None
+    assert planned["pnl"] == 0.0
+    assert planned["pnl_percentage"] == 0.0
+    assert planned["r_multiple"] is None
+
+    # 2. Filter by status=PLANNED
+    filtered = client.get("/api/v1/trades?status=PLANNED", headers=headers)
+    assert filtered.status_code == 200
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["id"] == planned["id"]
+
+    # 3. PLANNED trade is excluded from analytics open_trades and total_pnl
+    analytics = client.get("/api/v1/analytics", headers=headers).json()
+    assert analytics["summary"]["open_trades"] == 0
+    assert analytics["summary"]["total_trades"] == 0
+    assert analytics["overall_total_pnl"] == 0.0
+
+    # 4. Transition PLANNED -> OPEN -> CLOSED
+    open_res = client.put(f"/api/v1/trades/{planned['id']}", headers=headers, json={
+        "status": "OPEN",
+    })
+    assert open_res.status_code == 200
+    assert open_res.json()["status"] == "OPEN"
+
+    close_res = client.put(f"/api/v1/trades/{planned['id']}", headers=headers, json={
+        "status": "CLOSED",
+        "exit_price": 66000.0,
+        "exit_date": "2026-12-16T15:00:00Z",
+    })
+    assert close_res.status_code == 200
+    closed = close_res.json()
+    assert closed["status"] == "CLOSED"
+    assert closed["pnl"] == 2000.0
+
+
+
 
 

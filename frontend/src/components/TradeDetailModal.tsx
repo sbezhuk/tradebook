@@ -41,6 +41,7 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
 
   const isLong = trade.direction === 'LONG';
   const isOpenTrade = trade.status === 'OPEN';
+  const isPlannedTrade = trade.status === 'PLANNED';
   const isWin = trade.pnl > 0;
   const isLoss = trade.pnl < 0;
 
@@ -56,7 +57,9 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
   };
 
   const getDuration = () => {
-    if (!trade.exit_date) return tr('В процесі', 'In progress');
+    if (!trade.exit_date) {
+      return isPlannedTrade ? tr('Лімітний ордер', 'Limit order') : tr('В процесі', 'In progress');
+    }
     const start = (parseUtcDate(trade.entry_date) ?? new Date(trade.entry_date)).getTime();
     const end = (parseUtcDate(trade.exit_date) ?? new Date(trade.exit_date)).getTime();
     const diffMs = end - start;
@@ -100,10 +103,12 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
                   className={`inline-flex items-center justify-center h-5 px-2 sm:px-2.5 rounded-full text-[10px] uppercase font-semibold leading-none pt-px ${
                     isOpenTrade
                       ? 'bg-amber-400/15 text-amber-300 border border-amber-400/25'
+                      : isPlannedTrade
+                      ? 'bg-sky-400/15 text-sky-300 border border-sky-400/25'
                       : 'bg-white/[0.05] text-purple-200/65 border border-white/[0.08]'
                   }`}
                 >
-                  {trade.status}
+                  {isPlannedTrade ? tr('Запланована', 'Planned') : trade.status}
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs text-purple-200/50 mt-0.5 font-medium flex items-center gap-1.5 flex-wrap">
@@ -176,6 +181,8 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
                 className={`text-3xl font-bold font-mono tracking-tight ${
                   isOpenTrade
                     ? 'text-amber-300'
+                    : isPlannedTrade
+                    ? 'text-sky-300'
                     : isWin
                     ? 'text-[#c49bff]'
                     : isLoss
@@ -183,11 +190,15 @@ export const TradeDetailModal: React.FC<TradeDetailModalProps> = ({
                     : 'text-purple-200'
                 }`}
               >
-                {isOpenTrade ? tr('Відкрита', 'Open') : formatSignedCurrency(trade.pnl)}
+                {isOpenTrade
+                  ? tr('Відкрита', 'Open')
+                  : isPlannedTrade
+                  ? tr('Запланована', 'Planned')
+                  : formatSignedCurrency(trade.pnl)}
               </div>
             </div>
 
-            {!isOpenTrade && (
+            {!isOpenTrade && !isPlannedTrade && (
               <div className="flex items-center space-x-6 text-sm font-mono">
                 <div>
                   <div className="text-xs text-purple-200/55 font-sans font-medium">ROI %</div>

@@ -142,6 +142,7 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
               paginatedTradesWithNotes.map((t) => {
               const isLong = t.direction === 'LONG';
               const isOpen = t.status === 'OPEN';
+              const isPlanned = t.status === 'PLANNED';
               const rating = t.discipline_rating || 5;
               const setupNotes = t.setup_notes?.trim();
               const postTradeNotes = t.post_trade_notes?.trim();
@@ -202,6 +203,10 @@ export const PsychologyView: React.FC<PsychologyViewProps> = ({
                         {isOpen ? (
                           <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-medium">
                             {tr('Відкрита', 'Open')}
+                          </span>
+                        ) : isPlanned ? (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-300 font-medium">
+                            {tr('Запланована', 'Planned')}
                           </span>
                         ) : (
                           <span

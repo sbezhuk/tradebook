@@ -13,7 +13,7 @@ class Trade(Base):
     symbol = Column(String(50), nullable=False, index=True)
     market = Column(String(50), default="CRYPTO", index=True)  # CRYPTO, FOREX, STOCKS, FUTURES, OTHER
     direction = Column(String(10), nullable=False)             # LONG, SHORT
-    status = Column(String(20), default="CLOSED", index=True)  # OPEN, CLOSED, CANCELLED
+    status = Column(String(20), default="CLOSED", index=True)  # OPEN, CLOSED, CANCELLED, PLANNED
 
     entry_date = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     exit_date = Column(DateTime, nullable=True)
