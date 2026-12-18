@@ -400,7 +400,12 @@ export const TradeList: React.FC<TradeListProps> = ({
                             )}
                           </div>
                         ) : (
-                          <span className="text-purple-200/30">—</span>
+                          <div className="inline-flex flex-col items-center justify-center min-w-[52px] select-none">
+                            <span className="font-mono tabular-nums text-xs font-medium leading-none text-purple-200/25">
+                              —
+                            </span>
+                            <div className="w-10 h-[3px] rounded-full bg-white/[0.04] mt-1.5" />
+                          </div>
                         )}
                       </td>
 
